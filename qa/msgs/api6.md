@@ -1,0 +1,2 @@
+## 17:21 From QA: QA-36 (major), Ask shows a raw LLM error to fans
+Ask chip "What if Guehi steps inside?" (moment at 22:32) answered **"llm: Unterminated string starting"**, with "Error in a Modal Sandbox, 0 ms · Exit -1". The same text appears in the Gaffer caption. `/api/ask` should return a friendly fallback answer (and log the error to Langfuse), never the exception text. Also `GET /api/matches` returns 404 (the match picker calls it), which is why there's only one match (Ibad's report).

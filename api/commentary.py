@@ -53,6 +53,12 @@ def build(m: str) -> list:
     with _lock:
         if m in _lines:
             return _lines[m]
+    rows = config.VIDEO_OUT / f"{m}_rows.parquet"
+    if rows.exists():
+        out = _video_lines(m, rows)
+        with _lock:
+            _lines[m] = out
+        return out
     c = ch.client()
     if c is None:
         return []
@@ -95,6 +101,46 @@ def build(m: str) -> list:
     with _lock:
         _lines[m] = out
     log.info("commentary: %d lines for %s", len(out), m)
+    return out
+
+
+def _video_lines(m, path, step=3.5):
+    """Play-by-play from tracking rows (metres): carrier = nearest player to the ball."""
+    import numpy as np
+    import pandas as pd
+    d = pd.read_parquet(path, columns=["t", "track_id", "player_id", "team", "role", "x", "y"])
+    ball = d[d.role == "ball"].set_index("t")
+    pl = d[(d.role == "player") & d.team.isin(["home", "away"])]
+    side = {"home": "the home side", "away": "the away side"}
+    out, prev = [], None
+    for t0 in np.arange(0, d.t.max() - 1, step):
+        t = float(min(ball.index, key=lambda v: abs(v - t0))) if len(ball) else t0
+        b = ball.loc[[t]].iloc[0] if len(ball) else None
+        f = pl[(pl.t - t).abs() < 0.05]
+        if b is None or f.empty:
+            continue
+        dist = np.hypot(f.x - b.x, f.y - b.y)
+        car = f.iloc[int(dist.argmin())]
+        later = pl[(pl.track_id == car.track_id) & (pl.t.between(t, t + 1.0))]
+        sp = float(np.hypot(later.x.diff(), later.y.diff()).sum() / max(later.t.max() - later.t.min(), 0.04) * 3.6) if len(later) > 2 else None
+        opp = f[f.team != car.team]
+        gap = float(np.hypot(opp.x - car.x, opp.y - car.y).min()) if len(opp) else None
+        who = f"Player {int(car.player_id) % 100}"
+        h = int(t * 10)
+        if prev and prev != car.team:
+            say = _pick([f"Turnover! {side[car.team].capitalize()} win it.", f"Won back by {side[car.team]}."], h)
+        elif dist.min() > 3:
+            say = _pick(["Ball's loose...", "Nobody on it yet..."], h)
+        else:
+            say = _pick([f"{who} for {side[car.team]}", f"{who} on the ball"], h)
+            if sp and sp > 3:
+                say += f", driving on at {sp:.0f} kilometres an hour"
+            say += "."
+            if gap is not None and gap < 4:
+                say += f" Pressure, {gap:.0f} metres away!"
+        prev = car.team
+        out.append(dict(t=round(t, 1), say=say, refs=[f"#P{int(car.track_id)}"], kind="play", draw=[]))
+    log.info("video commentary: %d lines for %s", len(out), m)
     return out
 
 

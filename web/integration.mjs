@@ -95,11 +95,14 @@ try {
     await new Promise(resolve=>setTimeout(resolve,5000))
     await route.abort().catch(()=>{})
   })
-  await page.reload({waitUntil:'domcontentloaded'})
+  await page.goto(`${process.env.WEB_ORIGIN||'http://localhost:5173'}/app?call=1`,{waitUntil:'domcontentloaded'})
   await page.getByText(/backend offline/i).waitFor({timeout:4000})
   await page.locator('[data-player]').first().waitFor()
+  await page.getByRole('button',{name:'Close call'}).click()
   offline=false
   await page.getByText(/backend offline/i).waitFor({state:'hidden',timeout:12500})
-  console.log('PASS: hung API falls back to synthetic replay and automatically reconnects')
+  await page.getByText('Watch silently').click({timeout:3000})
+  assert.equal(await page.locator('dialog[open]').count(),0)
+  console.log('PASS: hung API falls back to synthetic replay and reconnects without reopening a dismissed call')
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

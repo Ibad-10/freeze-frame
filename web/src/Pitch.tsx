@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import type { Area, Frame, Match, Move, XY } from './api'
 import { Hand } from 'lucide-react'
@@ -47,7 +47,7 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
       const [x,y]=toScreen(target.x,target.y)
       const parent=el.parentElement!
       el.style.left=`${Math.max(6,Math.min(parent.clientWidth-el.offsetWidth-6,x-el.offsetWidth/2))}px`
-      el.style.top=`${y>parent.clientHeight/2?y-74:y+36}px`
+      el.style.top=`${y>parent.clientHeight/2 || (parent.clientWidth<900 && y>85)?y-74:y+36}px`
       if(performance.now()-start<900)raf=requestAnimationFrame(place)
     }
     place()
@@ -75,8 +75,12 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
   const follow=useRef<SVGPolylineElement>(null)
   const route=useRef<{id?:string;points:XY[]}>({points:[]})
   const [drag,setDrag]=useState<Move>()
-  const moved = drag ?? (after?trial?.move:undefined)
-  const origin = frame.players.find(p=>p.id===moved?.id)
+  const moved=useMemo(()=>{
+    const positions=new Map<string,Move>()
+    if(after && trial)for(const m of trial.moves??[trial.move])positions.set(m.id,m)
+    if(drag)positions.set(drag.id,drag)
+    return positions
+  },[after,trial,drag])
   function toScreen(x:number,y:number) {
     if(scene.current)return scene.current.screen(x,y)
     const svg=overlay.current
@@ -99,7 +103,7 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
     let nearest=projected?3.2:Math.max(2.1,22/overlay.current!.getScreenCTM()!.a)
     let player:Move|undefined
     for (const p of frame.players) {
-      const q=moved?.id===p.id?moved:p
+      const q=moved.get(p.id)??p
       if(hit===q.id) {player=q;break}
       const distance=Math.hypot(q.x-start.x,q.y-start.y)
       if(distance<nearest){nearest=distance; player=q}
@@ -166,7 +170,7 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
     const snap = frozen || frame.t<=last.t || frame.t-last.t>1.7 || matchMedia('(prefers-reduced-motion: reduce)').matches
     history.current = snap ? [] : [...history.current.slice(-5),last.ball]
     const nodes = Array.from(group.current!.children)
-    const to = [...frame.players.map(p=>moved?.id===p.id?moved:p),frame.ball]
+    const to = [...frame.players.map(p=>moved.get(p.id)??p),frame.ball]
     const from = [...frame.players.map(p=>last.players.find(q=>q.id===p.id)??p),last.ball]
     const selectedIndex=frame.players.findIndex(p=>p.id===selected)
     if(route.current.id!==selected || Math.abs(last.t-frame.t)>2)route.current={id:selected,points:[]}
@@ -208,10 +212,13 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
     {region && <rect x={region.x0} y={region.y0} width={Math.max(0,region.x1-region.x0)} height={Math.max(0,region.y1-region.y0)} fill="#ffffff24" stroke="white" strokeWidth=".28" strokeDasharray=".9 .5"/>}
     {hint && target && !drag && <path d={`M${target.x} ${target.y}q${target.x>54?-6:6} -5 ${target.x>54?-10:10} 0`} stroke="white" strokeDasharray=".55 .55" strokeWidth=".32" opacity=".75" fill="none"/>}
     <polyline ref={follow} fill="none" stroke="#ffffff" strokeWidth=".48" opacity=".75" pointerEvents="none"/>
-    {moved && origin && <g stroke="#ffffff" strokeWidth=".35" strokeDasharray=".9 .6" fill="none">
-      <circle cx={origin.x} cy={origin.y} r="2"/>
-      <path d={`M${origin.x} ${origin.y}L${moved.x} ${moved.y}`}/>
-    </g>}
+    {frame.players.map(origin=>{
+      const destination=moved.get(origin.id)
+      return destination && <g key={origin.id} className="move-ghost" stroke="#ffffff" strokeWidth=".35" strokeDasharray=".9 .6" fill="none" pointerEvents="none">
+        <circle cx={origin.x} cy={origin.y} r="2" fill={match[origin.team].color} fillOpacity=".24"/>
+        <path d={`M${origin.x} ${origin.y}L${destination.x} ${destination.y}`}/>
+      </g>
+    })}
     <polyline ref={trail} fill="none" stroke="#ffb020" strokeWidth=".6" opacity=".6" strokeLinecap="round"/>
     <path d="M46 65H58L56 63.6M58 65L56 66.4" fill="none" stroke={match.home.color} strokeWidth=".45" opacity=".8"/>
     <g ref={group}>
@@ -232,7 +239,7 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
   </svg>
   {hint && target && <div ref={hintRef} className="drag-hint" hidden={!!drag}><Hand size={14}/> Drag me: what if he stayed?</div>}
   {(frozen || ink.penEnabled || !!ink.marks.length) && <InkLayer {...ink} toScreen={toScreen} playerPos={id=>{
-    const p=id==='#B'?frame.ball:moved?.id===id?moved:frame.players.find(p=>p.id===id)
+    const p=id==='#B'?frame.ball:moved.get(id)??frame.players.find(p=>p.id===id)
     return p?[p.x,p.y]:null
   }}/>}
   </div>

@@ -34,6 +34,7 @@ class PanelBoundary extends Component<{children:ReactNode;back:()=>void}> {
 export function App() {
   const [match,setMatch] = useState<Match>()
   const [sound,start]=useState<boolean>()
+  const [call,phone]=useState(()=>new URLSearchParams(location.search).get('call')==='1')
   const [revision,restart]=useState(0)
   const [error,setError] = useState(false)
   useEffect(()=>{matchInfo().then(setMatch).catch(()=>setError(true))},[])
@@ -52,22 +53,21 @@ export function App() {
   },[match])
   if (!match) return <main className="splash">{error?<><p>Could not load the match.</p><button onClick={()=>location.reload()}>Retry</button></>:<><Radio/> Loading match...</>}</main>
   return <MotionConfig reducedMotion="user"><Replay key={`${revision}:${offline}`} match={match} sound={sound} startMatch={start}
-    fromStart={revision>0} change={m=>{setMatch(m);restart(n=>n+1)}}/></MotionConfig>
+    call={call} phone={phone} fromStart={revision>0} change={m=>{setMatch(m);restart(n=>n+1)}}/></MotionConfig>
 }
 
-function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;sound?:boolean;startMatch:(sound:boolean)=>void;change:(m:Match)=>void;fromStart:boolean}) {
+function Replay({match:source,sound,startMatch,change,fromStart,call,phone}:{match:Match;sound?:boolean;startMatch:(sound:boolean)=>void;change:(m:Match)=>void;fromStart:boolean;call:boolean;phone:(open:boolean)=>void}) {
   const match=useMemo(()=>source.home.short==='ESP'?{...source,home:{...source.home,color:'#B3122E'}}:source,[source])
   const kickoff=sound===undefined
   const [photos,setPhotos]=useState<Record<string,{photo:string}>>({})
   useEffect(()=>{playerPhotos(match).then(setPhotos).catch(()=>setPhotos({}))},[match])
   const [pen,setPen]=useState(false)
-  const [call,phone]=useState(()=>!fromStart && new URLSearchParams(location.search).get('call')==='1')
   const [area,box]=useState<Area>()
   const [events,setEvents]=useState<PlayEvent[]>([])
   const [live,setLive]=useState(false)
   const [liveStatus,setLiveStatus]=useState('')
   useEffect(()=>{
-    if(match.match_id==='3943043')plays().then(setEvents).catch(()=>setEvents([]))
+    if(match.match_id==='3943043' && !match._synthetic)plays().then(setEvents).catch(()=>setEvents([]))
   },[match])
   const [questionInk,annotate]=useState<{marks:AskMark[];meta?:AskDrawMeta}>()
   const list = useMemo(()=>[...match.moments_index].sort((a,b)=>a.t-b.t),[match])
@@ -150,7 +150,7 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
   const clip=tab==='Video'
   const players=frame?.players??[]
   const liveLine=useCommentary(clip?video.data?.clip||'':match.match_id,clip?trackTime:time,
-    !kickoff && (clip?clipRunning && !videoMoment && (match.source!=='video'||!moment):playing && tab==='Moment'),events,players,clip?video.data:undefined)
+    !kickoff && (clip?clipRunning && !videoMoment && (match.source!=='video'||!moment):playing && tab==='Moment'),events,clip?undefined:frame,clip?video.data:undefined)
   const analysis = useMemo(()=>{
     if(tab==='Video')return videoMoment?.beats[videoBeat]??(match.source==='video'?moment?.beats[index]:undefined)
     if(tab==='Ask')return answer?{...answer,say:answer.answer||'',draw:answer.draw??[]}:undefined
@@ -419,7 +419,7 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
           onAskDraw={(marks,meta)=>annotate(marks.length?{marks,meta}:undefined)} close={closeMonitor} why={setWhy} pinned={pinned} pin={pin} risk={(id,level)=>remember(prev=>({...prev,[id]:level}))}/>:
         tab==='Player'?loads.data?<Loads data={loads.data} separate={separate} select={separate?setSampleId:select} selected={separate?sampleId:selected}/>:loads.status:
         tab==='Ask'?<Ask thread={thread} question={questionBefore} answer={answer} busy={askState==='busy'} error={askState==='error'} submit={ask} chips={chips}
-          shown={beat && beat.say===answer?.answer?words.slice(0,current+1).join(' '):''} photos={photos} players={players}/>:
+          shown={beat && beat.say===answer?.answer?words.slice(0,current+1).join(' '):''} photos={photos} players={players} call={()=>phone(true)}/>:
         tab==='Video'?<div className="tools video-panel"><h2>{videoMoment?.title||'Video tracking'}</h2>
           <div className="radar-slot" ref={setRadar}/>
           {video.data && /soccertrack/i.test(credit(video.data)) && <small>SoccerTrack players are anonymised</small>}

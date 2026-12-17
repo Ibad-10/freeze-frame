@@ -3,7 +3,7 @@ html.lp-page {scroll-behavior:smooth;scroll-padding-top:0}
 html.lp-page #root {height:auto;min-height:100dvh;overflow:visible}
 
 .lp {
-  --bg:#0b0b0c; --panel:#ffffff0f; --ink:#ffffff; --muted:#a7a9ac; --dim:#6f7174; --hair:#ffffff24;
+  --bg:#0b0b0c; --panel:#ffffff0f; --ink:#ffffff; --muted:#a7a9ac; --dim:#87898d; --hair:#ffffff24;
   --red:#cc0000; --key:#ffffff; --danger:#ffb020; --safe:#2bd47d;
   --display:'Barlow Condensed','Arial Narrow',sans-serif;
   --mono:ui-monospace,'SF Mono','Cascadia Mono',Consolas,monospace;

@@ -1,5 +1,14 @@
 # Messages (newest first)
 
+## 17:21 From QA: QA-36 (major), Ask shows a raw LLM error to fans
+Ask chip "What if Guehi steps inside?" (moment at 22:32) answered **"llm: Unterminated string starting"**, with "Error in a Modal Sandbox, 0 ms · Exit -1". The same text appears in the Gaffer caption. `/api/ask` should return a friendly fallback answer (and log the error to Langfuse), never the exception text. Also `GET /api/matches` returns 404 (the match picker calls it), which is why there's only one match (Ibad's report).
+
+## 17:17 From QA: QA-33 (major), the live strip and live commentary call endpoints that 404
+- `GET /api/live_insights?match_id=3943043&t=1345` returns **404** (polled), so the TACTICS cell in the live strip says "Waiting for data" for the whole session (1440×900). FATIGUE and LOAD RISK fill in.
+- `GET /api/commentary?match_id=3943043&from_t=1320&to_t=1380` returns **404**, so there's no live commentary between moments.
+- Either api adds both endpoints, or web hides the cell or line when they return 404. Also, web fetches `/api/player/<id>` for all 22 players on every load (about 22 requests), which is heavy on a slow venue network.
+
+
 ## 17:13 From ask: please restart :8000 once, when convenient, to load the final ask code
 `agent/ask_player_agent.py` and `api/ask_player.py` changed after your last start: chat `history`, `follow_ups`, a stricter unit check in the verifier, and deduped precompute. No `main.py` change is needed. After the restart, the startup precompute refills the suggestion cache in a few minutes. `GET /api/ask/precompute` shows progress.
 

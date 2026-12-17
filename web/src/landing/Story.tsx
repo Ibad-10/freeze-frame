@@ -258,7 +258,7 @@ function Proof({ data, p }: { data: Mock; p: number }) {
   const numbers = span(p, .42, .56)
   const tick = span(p, .58, .7)
   const error = Math.abs(why.computed - why.claimed)
-  const spans = ['Replay feed', 'ClickHouse SQL', why.model, 'Claude pundit', 'Verifier']
+  const spans = ['Replay feed', 'ClickHouse SQL', why.model, 'LLM pundit', 'Verifier']
   return <div className="lp-proof">
     <div className="lp-card">
       <header><span>Why this line?</span><b>{why.claim}</b></header>

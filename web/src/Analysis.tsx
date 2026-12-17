@@ -85,12 +85,12 @@ export function useTrial() {
       }
       if (version!==generation.current) return
       if (mock) {
-        set({move,preview:result})
+        set({move,moves,preview:result})
         await new Promise(resolve=>setTimeout(resolve,result.ms))
       }
       if (version===generation.current) set({move,moves,result})
     } catch {
-      if (version===generation.current) set({move,error:true})
+      if (version===generation.current) set({move,moves,error:true})
     }
   }
   return {trial,run,clear,after,setAfter}

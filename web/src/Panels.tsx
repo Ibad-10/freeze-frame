@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUp, Cpu, Film, Pause, Play } from 'lucide-react'
+import { ArrowUp, Cpu, Film, Pause, Phone, Play } from 'lucide-react'
 import { clipUrl, displayPlayer, playable, request, soccerTrack, spokenBeat, trackingVideo, videoMoments } from './api'
 import { Avatar } from './Monitor'
 import type { Answer, Load, LoadRow, Match, Overlay, Player, Track, Video, VideoMoment } from './api'
@@ -62,9 +62,9 @@ export function Loads({data,select,selected,separate}:{data:Load;select:(id:stri
 
 type ChatProps={
   question:string;thread:{question:string;answer:Answer}[];answer?:Answer;shown:string;players:Player[];photos:Record<string,{photo:string}>
-  busy:boolean;error:boolean;submit:(question:string)=>void;chips:string[]
+  busy:boolean;error:boolean;submit:(question:string)=>void;chips:string[];call?:()=>void
 }
-export function Ask({answer,question,thread,shown,photos,players,busy,error,submit,chips}:ChatProps) {
+export function Ask({answer,question,thread,shown,photos,players,busy,error,submit,chips,call}:ChatProps) {
   const [value,set]=useState('')
   const form=useRef<HTMLFormElement>(null)
   useEffect(()=>{
@@ -74,6 +74,7 @@ export function Ask({answer,question,thread,shown,photos,players,busy,error,subm
   function send(text:string){set('');submit(text)}
   return <div className="tools chat">
     <h2>Ask the gaffer</h2>
+    {call && <button className="primary call-gaffer" onClick={call} style={{display:'flex',alignItems:'center',gap:8,width:'100%',justifyContent:'center',margin:'0 0 12px'}}><Phone size={18}/> Call the Gaffer · talk live</button>}
     {thread.map((turn,i)=><section key={i}><p className="question">{turn.question}</p>
       <p className="answer-text">{turn.answer._synthetic?'Synthetic example · ':''}{turn.answer.answer}</p></section>)}
     {question && <p className="question">{question}</p>}

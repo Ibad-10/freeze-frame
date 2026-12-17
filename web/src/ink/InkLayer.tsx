@@ -402,11 +402,13 @@ export function InkLayer(props: InkLayerProps) {
       if (changed) bump()
     }
     raf = requestAnimationFrame(tick)
-    return () => {
-      cancelAnimationFrame(raf)
-      const now = performance.now()
-      for (const it of S.items) if (it.status === 'drawn') settled.set(it.key, now)
-    }
+    return () => cancelAnimationFrame(raf)
+  }, [S])
+  // On unmount, note what was on screen. A layout cleanup runs before a replacement layer mounts,
+  // so the new one sees these marks as already drawn.
+  useLayoutEffect(() => () => {
+    const now = performance.now()
+    for (const it of S.items) if (it.status === 'drawn') settled.set(it.key, now)
   }, [S])
 
   // ---- fan pen ----

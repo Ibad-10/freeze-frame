@@ -48,16 +48,21 @@ export function MatchPicker({match,change,watch}:{match:Match;change:(match:Matc
 
 export function trackSpeed(video:Video,frame:number,track:Track) {
   const span=Math.round(video.fps/2)
-  const before=video.overlay_frames[frame-span]
-  const p=before?.frame===frame-span && before.players.find(q=>q.track_id===track.track_id)
+  const before=video.overlay_frames[frame-span]?.frame===frame-span?video.overlay_frames[frame-span]:
+    video.overlay_frames.find(f=>f.frame===frame-span)
+  const p=before?.players.find(q=>q.track_id===track.track_id)
   if(!p)return
   return Math.round(3.6*Math.hypot(track.x-p.x,track.y-p.y)*video.fps/span)
 }
 
 // Only describe observations. Camera track IDs aren't shirt numbers.
 function cameraLine(video:Video,t:number):Line|undefined {
-  const f=video.overlay_frames[Math.floor(t*video.fps)]
-  if(!f?.ball || !f.players.length)return
+  const f=video.overlay_frames.find(f=>f.frame>=t*video.fps && f.frame<(t+5)*video.fps && f.players.length && f.ball)
+  if(!f?.ball){
+    const tracked=video.overlay_frames.find(f=>f.frame>=t*video.fps && f.frame<(t+5)*video.fps && f.players.length)
+    if(!tracked)return
+    return {t:tracked.frame/video.fps,say:`The camera picks up ${tracked.players.length} players in this frame.`,draw:[]}
+  }
   const ball=f.ball
   const dist=(p:Track)=>Math.hypot(p.x-ball.x,p.y-ball.y)
   const near=[...f.players].sort((a,b)=>dist(a)-dist(b))
@@ -66,38 +71,54 @@ function cameraLine(video:Video,t:number):Line|undefined {
   const name=carrier.jersey?`Number ${carrier.jersey}`:'The nearest player'
   const gap=opponent?Math.hypot(opponent.x-carrier.x,opponent.y-carrier.y):undefined
   const say=dist(carrier)>3?'The ball is in space.':`${name} is close to the ball${speed!=null?` at ${speed} km/h`:''}.`
-  return {t,say:say+(gap!=null && dist(carrier)<=3?` The nearest opponent is ${gap.toFixed(1)} metres away.`:''),draw:[],refs:[`#P${carrier.track_id}`]}
+  return {t:f.frame/video.fps,say:say+(gap!=null && dist(carrier)<=3?` The nearest opponent is ${gap.toFixed(1)} metres away.`:''),draw:[],refs:[`#P${carrier.track_id}`]}
 }
 
-export function useCommentary(id:string,time:number,enabled:boolean,events:PlayEvent[],players:Player[],video?:Video) {
+function closest(frame:Frame){
+  const distance=(p:Player)=>Math.hypot(p.x-frame.ball.x,p.y-frame.ball.y)
+  return frame.players.reduce<Player|undefined>((best,p)=>!best || distance(p)<distance(best)?p:best,undefined)
+}
+
+export function useCommentary(id:string,time:number,enabled:boolean,events:PlayEvent[],frame?:Frame,video?:Video) {
   const [window,set]=useState<{id:string;lines:Line[]}>()
   const start=Math.floor(time/30)*30
   useEffect(()=>{
     if(!enabled || !id || mock)return
     let active=true
     commentary(id,start).then(lines=>{
-      if(active)set({id,lines:lines.sort((a,b)=>a.t-b.t)})
+      if(active)set(prev=>{
+        // Keep the playing object stable across overlapping 60-second windows.
+        const retained=prev?.id===id?prev.lines.filter(l=>l.t>=start-9 && l.t<start+60):[]
+        const byTime=new Map(retained.map(l=>[l.t,l]))
+        for(const l of lines)if(!byTime.has(l.t))byTime.set(l.t,l)
+        return {id,lines:[...byTime.values()].sort((a,b)=>a.t-b.t)}
+      })
     }).catch(()=>{})
     return ()=>{active=false}
   },[id,start,enabled])
   const line=window?.id===id?window.lines.filter(l=>l.t<=time && time-l.t<9).at(-1):undefined
-  const event=!video && events.filter(e=>time>=e.t && time-e.t<4.5).at(-1)
-  const name=event && players.find(p=>p.id===event.id)
-  const who=name && (name.short_name||name.name)
   const tick=Math.floor(time/5)*5
+  // Sample once per caption, not on every interpolated position update.
   const fallback=useMemo<Line|undefined>(()=>{
     if(!enabled)return
     if(video)return cameraLine(video,tick)
-    if(!event || !who)return
-    return {t:event.t,say:`${who} ${event.kind==='Carry'?'carries the ball':'plays a pass'}.`,refs:[event.id],draw:[]}
-  },[enabled,video,tick,event,who])
-  return enabled?line??fallback:undefined
+    if(!frame)return
+    const event=events.filter(e=>time>=e.t && time-e.t<4.5).at(-1)
+    const actor=event && frame.players.find(p=>p.id===event.id)
+    if(event && actor)return {t:event.t,say:`${actor.short_name||actor.name} ${event.kind==='Carry'?'carries the ball':'plays a pass'}.`,refs:[event.id],draw:[]}
+    const p=closest(frame)
+    if(!p)return
+    const say=p.visible===false?`The replay puts ${p.short_name||p.name} closest to the ball.`:`${p.short_name||p.name} is nearest the ball.`
+    return {t:frame.t,say,refs:[p.id],draw:[]}
+  },[enabled,id,video,tick,events,!!frame])
+  return enabled?line??(fallback && time>=fallback.t?fallback:undefined):undefined
 }
 
 const categories=[['tactics','Tactics',Zap],['fatigue','Fatigue',BatteryMedium],['load','Load risk',TriangleAlert]] as const
 const rank:Record<string,number>={low:1,elevated:2,high:3}
 async function fromProfiles(players:Player[],time:number,active:()=>boolean) {
-  const ids=players.filter(p=>!/^GK$|keeper/i.test(p.position||'')).map(p=>p.id)
+  const ids=players.filter(p=>!/^GK$|keeper/i.test(p.position||''))
+    .sort((a,b)=>b.speed-a.speed).slice(0,3).map(p=>p.id)
   const profiles:Profile[]=[]
   // Limit fallback concurrency on the shared API.
   async function worker(){
@@ -145,20 +166,20 @@ export function LiveStrip({match,frame,inspect,jump,preview}:{match:Match;frame:
     refresh()
     return ()=>{active=false}
   },[match,tick])
-  const nearest=frame.players.filter(p=>p.visible!==false).sort((a,b)=>
-    Math.hypot(a.x-frame.ball.x,a.y-frame.ball.y)-Math.hypot(b.x-frame.ball.x,b.y-frame.ball.y))[0]
+  const nearest=closest(frame)
   return <section inert={preview} className="live-strip" aria-label="Live insights">
     {categories.map(([kind,label,Icon])=>{
       const item=items.find(i=>i.kind===kind && (i.at_t==null || i.at_t<=frame.t))
       const mark=match.moments_index.find(m=>m.moment_id===item?.moment_id)
       const id=item?.player_id || (kind==='tactics'?nearest?.id:undefined)
-      const fallback=kind==='tactics' && nearest?`${nearest.short_name||nearest.name} nearest the ball`:mock?'Sample unavailable':'Waiting for data'
+      const fallback=kind==='tactics' && nearest?`${nearest.short_name||nearest.name} nearest the ball${nearest.visible===false?' (est.)':''}`:''
+      if(!item?.text && !fallback)return null
       const text=named(item?.text||fallback,frame.players)
       return <button key={kind} disabled={!mark && !id} title={text} onClick={()=>mark?jump(mark):id && inspect(id)}>
         <Icon size={16}/><span><strong>{label}</strong>
         <span className="strip-detail" key={text}>{text} {typeof item?.value==='number' && !text.includes(String(item.value)) && <><NumberFlow value={item.value} format={{maximumFractionDigits:1}}/>{kind==='fatigue'?'%':''}</>}</span></span>
       </button>
     })}
-    <small>From tracking, not medical</small>
+    {items.some(i=>i.kind==='load') && <small>From tracking, not medical</small>}
   </section>
 }

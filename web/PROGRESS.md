@@ -32,6 +32,8 @@ Fans need to see the play, hear or read one explanation and try a different run 
 
 - 17:11 London - QA fixes: drags can start on ink, missing measurements say Not checked, and trace links are visible without opening SQL. What-if uses the model headline or the integrated defensive-third control map. Added a separate SoccerTrack sample and the call deep link. QA reports the hosted link redirects to Vercel sign-in. Deployment belongs to the host owner.
 
+- 17:19 London - Multi-player Before, After and Reset passed. The responsive sweep passed at eight sizes. QA-33 plan: test unavailable insights and commentary with no observed positions, cap profile requests, and use only match events or labelled estimates. Keep a dismissed call closed after reconnect. Check the built bundle without starting a real call.
+
 ## Handover
 
 `npm run dev` serves `/app` on port 5173 and tries localhost:8000 in dev. Set `VITE_API_URL` to the backend origin (no `/api`) before starting Vite or building for real data. Use `mock` or `/app?source=mock` for synthetic fixtures. Press N for a moment, T for top-down, tap a disc for Player Monitor or drag it for a simulation. Escape closes details, Space continues. Mock responses include one sample profile, one simulation and one claim. Real GPU counts come from the result. Video uses a separate clock if the main feed is StatsBomb. Unlinked tracks are not assigned to unrelated match players.

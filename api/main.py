@@ -54,6 +54,7 @@ import commentary  # noqa: E402
 
 app.include_router(commentary.router)
 commentary.prewarm("3943043", (0.0, 834.0, 1014.0, 1350.0, 1458.0, 1710.0))
+commentary.prewarm("2e57b9_0", (0.0,))
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 

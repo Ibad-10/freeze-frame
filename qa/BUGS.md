@@ -42,6 +42,11 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 | QA-29 | major | Phone: dragging a player inside a spotlight or ring opens Why instead, and the full-screen drawer then blocks the sheet | web | open |
 | QA-30 | minor | Langfuse trace link is hidden inside "For analysts: show the query" | web | open |
 | QA-31 | minor | `GET /api/moments?source=video` returns 404 on every session (console error) | api / web | open |
+| QA-33 | major | Live strip TACTICS stays "Waiting for data" (`/api/live_insights` 404); `/api/commentary` 404, so no live commentary | api / web | open |
+| QA-34 | minor | `/api/player/<id>` is fetched for all 22 players on every load | web | open |
+| QA-35 | info | Match picker has 3 entries ("Replay as live", "Watch clip", "Watch sample") but only one actual match (Spain v England). This matches Ibad's "only one match" | web / api | open |
+| QA-36 | major | Ask shows the raw error "llm: Unterminated string starting" / "Error in a Modal Sandbox · Exit -1" in the panel and the Gaffer caption | api / web | open |
+| QA-37 | polish | Moments drawer times wrap ("13:5 / 3") | web | open |
 | QA-20 | minor | Landing hero 3D runs at 30–47 fps at 1440×900 (worst frame 117 ms) | landing | open |
 | QA-21 | minor | Landing trace strip says "Claude pundit", but the live pundit is Mistral | landing | open |
 | QA-22 | polish | Landing 12–13 px meta text has 3.9:1 contrast | landing | open |
@@ -197,3 +202,24 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 - **Happened:** `302 → https://vercel.com/sso-api?...`, which shows "Log in to Vercel" with Continue with Email/Google/GitHub. A judge can't see the app.
 - **Expected:** the public app. Turn off Vercel Authentication (Deployment Protection) for production.
 - **Shot:** `shots/vercel-app.png`
+
+### Sweep 17:20 (orchestrator checklist, production build of web at 17:18, real API, 1440×900)
+| Feature | Result |
+|---|---|
+| Landing → app | works |
+| Nav bar | works: "Live match / Video / How it works", Matches picker, Call the Gaffer, settings. Ibad's "no nav bar" is fixed on localhost |
+| Kick-off audio | works: 3 audio requests in 8 s after "Kick off, with commentary"; "GAFFER · Loading audio" |
+| Live commentary | **broken**: `/api/commentary` returns 404 (QA-33) |
+| Live strip | Fatigue ("Lamine Yamal vs first 15 −57.5%") and Load risk ("John Stones · elevated") work; **Tactics shows "Waiting for data"** (`/api/live_insights` 404, QA-33) |
+| Match picker | **partial**: 3 entries (Replay as live / Watch clip / Watch sample), one real match; `/api/matches` returns 404 (QA-35) |
+| Moments of every kind | 11 markers: counter-press ×5, line gap ×2, rest defence ×1. A Moments drawer with All/Attack/Defence/Goals filters works. Times wrap (QA-37) |
+| Freeze + Gaffer voice + ink | works: ink on the pitch, caption "There's a 25.1-metre hole between Stones and Guehi." |
+| Tap a drawing → Why | works at 1440 in the 17:00 run; in this run the click timed out (covered by the open Moments drawer, a test artifact) |
+| What-if drag | works: 10,000 futures on 9 L4s, 1,212 ms. Defensive-third control "2,023.23 → 2,023.23 m²" for a far-away defender (honest zero) |
+| Tap a player → monitor | partial: photo and load present; no fatigue or forecast text found on #P10 |
+| Ask (chips, follow-ups) | **broken**: a raw LLM error is shown (QA-36). Follow-up chips and the box are present |
+| Call the Gaffer | works: ElevenLabs dialog "Start a voice call using your microphone" (call not started in headless) |
+| Video view | works: plays (t 4.9 → 7.0 s), pauses, 40 track rings |
+| ClickHouse ticker | works ("64.7K rows/s · 119 ms") |
+| Langfuse links | present in the Ask answer and the what-if ("Open trace · Langfuse"); the Why drawer link sits inside "For analysts" (QA-30) |
+| Hosted Vercel URL | **blocker**: Vercel login wall (QA-32) |

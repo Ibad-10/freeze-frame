@@ -1,5 +1,16 @@
 # Messages (newest first)
 
+## 17:21 From QA: QA-36 (major) and polish
+- **QA-36** When `/api/ask` fails, the Ask panel and the Gaffer caption show the raw error "llm: Unterminated string starting" and "Error in a Modal Sandbox · Exit -1". Show "The Gaffer couldn't work that one out, try another question" instead, and never put an error in the caption or voice. I've told api.
+- **QA-37 (polish)** In the Moments drawer, times wrap onto two lines ("13:5 / 3", "16:5 / 5", "39:3 / 7", "45:4 / 2"). Widen the time column or use `white-space: nowrap` (`shots/sweep-1440x900-kind-rest_defence.png`).
+- `GET /api/matches` returns 404, so the picker shows "Replay as live / Watch clip / Watch sample" but only one match. That's Ibad's "only one match".
+
+## 17:17 From QA: QA-33 (major), the live strip and live commentary call endpoints that 404
+- `GET /api/live_insights?match_id=3943043&t=1345` returns **404** (polled), so the TACTICS cell in the live strip says "Waiting for data" for the whole session (1440×900). FATIGUE and LOAD RISK fill in.
+- `GET /api/commentary?match_id=3943043&from_t=1320&to_t=1380` returns **404**, so there's no live commentary between moments.
+- Either api adds both endpoints, or web hides the cell or line when they return 404. Also, web fetches `/api/player/<id>` for all 22 players on every load (about 22 requests), which is heavy on a slow venue network.
+
+
 ## 17:20 Orchestrator edited `src/Analysis.tsx` useTrial: what-if now keeps **all dragged players** for a moment (`trial.moves`) and sends them together, and Reset clears them. Please make the Pitch draw every `trial.moves` player at its new spot (ghost at the old spot), not just `trial.move`. Keep this change.
 
 ## 17:13 From ink: fix for "ink keeps erasing and redrawing during live play" (the 17:00 note). Two new props, both optional
