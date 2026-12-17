@@ -62,17 +62,22 @@ export function Why({id,close,trace,players,clip}:{id:string;close:()=>void;trac
   </dialog>
 }
 
-export type Trial = {move:Move; result?:Simulation; preview?:Simulation; error?:boolean}
+export type Trial = {move:Move; moves?:Move[]; result?:Simulation; preview?:Simulation; error?:boolean}
 export function useTrial() {
   const [trial,set] = useState<Trial>()
   const [after,setAfter] = useState(true)
   const generation=useRef(0)
-  function clear() {++generation.current; set(undefined);setAfter(true)}
+  const stack=useRef<{moment_id:string;moves:Move[]}>({moment_id:'',moves:[]})
+  function clear() {++generation.current; stack.current={moment_id:'',moves:[]}; set(undefined);setAfter(true)}
   async function run(moment_id:string,move:Move) {
     const version=++generation.current
-    set({move}); setAfter(true)
+    // Keep every dragged player moved: one simulation with all moves on this moment.
+    if(stack.current.moment_id!==moment_id) stack.current={moment_id,moves:[]}
+    const moves=[...stack.current.moves.filter(m=>m.id!==move.id),move]
+    stack.current.moves=moves
+    set({move,moves}); setAfter(true)
     try {
-      const result=await request<Simulation>('whatif',{moment_id,moves:[move]})
+      const result=await request<Simulation>('whatif',{moment_id,moves})
       if(!mock && result._synthetic)throw Error('Live simulation unavailable')
       for (const outcome of [result.before,result.after]) {
         const {w,h,cells}=outcome.control
@@ -83,7 +88,7 @@ export function useTrial() {
         set({move,preview:result})
         await new Promise(resolve=>setTimeout(resolve,result.ms))
       }
-      if (version===generation.current) set({move,result})
+      if (version===generation.current) set({move,moves,result})
     } catch {
       if (version===generation.current) set({move,error:true})
     }
@@ -160,7 +165,7 @@ export function Result({trial,after,setAfter,reset,retry,match,player}:{trial:Tr
   const meta=r??trial.preview
   const current=r?.[after?'after':'before']
   return <div className="story result">
-    <div className="row eyebrow">What if · {player?displayPlayer(player):'New position'}<button onClick={reset}><RotateCcw size={16}/> Reset move</button></div>
+    <div className="row eyebrow">What if · {player?displayPlayer(player):'New position'}{(trial.moves?.length??1)>1 && ` + ${trial.moves!.length-1} more moved`}<button onClick={reset}><RotateCcw size={16}/> Reset move</button></div>
     {meta && <FanOut key={r?'result':'loading'} meta={meta}/>}
     {trial.error?<button onClick={retry}>Simulation unavailable · Retry</button>:!r || !current?<><h2>Running futures on Modal GPUs</h2><progress aria-label="Simulating futures"/></>:<>
       <Space result={r} player={player} after={after}/>

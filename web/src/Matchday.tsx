@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import NumberFlow from '@number-flow/react'
 import { BatteryMedium, ChevronDown, TriangleAlert, Zap } from 'lucide-react'
@@ -121,6 +121,7 @@ async function fromProfiles(players:Player[],time:number,active:()=>boolean) {
 
 export function LiveStrip({match,frame,inspect,jump,preview}:{match:Match;frame:Frame;inspect:(id:string)=>void;jump:(m:Mark)=>void;preview:boolean}) {
   const [items,show]=useState<LiveItem[]>([])
+  const profiles=useRef<{at:number;items:LiveItem[]}|undefined>(undefined)
   const tick=Math.floor(frame.t/5)*5
   useEffect(()=>{
     if(mock)return
@@ -132,7 +133,12 @@ export function LiveStrip({match,frame,inspect,jump,preview}:{match:Match;frame:
         const d=await request<LiveItem[]|{insights:LiveItem[]}>(path)
         next=Array.isArray(d)?d:d.insights??[]
       }catch{
-        if(active)next=await fromProfiles(frame.players,tick,()=>active)
+        const previous=profiles.current
+        if(previous && tick>=previous.at && tick-previous.at<30)next=previous.items
+        else if(active){
+          next=await fromProfiles(frame.players,tick,()=>active)
+          if(active && next.length)profiles.current={at:tick,items:next}
+        }
       }
       if(active)show(next)
     }

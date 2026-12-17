@@ -55,8 +55,9 @@ function keyOf(m: DrawObject) {
 }
 
 // Survives remounts: marks that are already on screen, and where each beat's silent clock got to.
-// A layer that is unmounted and mounted again shows its marks as they were, without replaying them.
-const SETTLED_MS = 2 * 60 * 1000
+// A layer that is unmounted and mounted again within a few seconds shows its marks as they were,
+// without replaying them. After that the beat counts as a new viewing and draws again.
+const SETTLED_MS = 5000
 const settled = new Map<string, number>()
 const clocks = new Map<string, { t: number; wall: number }>()
 

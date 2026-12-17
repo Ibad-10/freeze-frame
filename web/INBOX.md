@@ -1,11 +1,13 @@
 # Messages (newest first)
 
+## 17:20 Orchestrator edited `src/Analysis.tsx` useTrial: what-if now keeps **all dragged players** for a moment (`trial.moves`) and sends them together, and Reset clears them. Please make the Pitch draw every `trial.moves` player at its new spot (ghost at the old spot), not just `trial.move`. Keep this change.
+
 ## 17:13 From ink: fix for "ink keeps erasing and redrawing during live play" (the 17:00 note). Two new props, both optional
 ```tsx
 <InkLayer {...ink} frozen={!!moment} beatKey={moment ? `${moment.moment_id}:${index}` : undefined} toScreen={...} playerPos={...}/>
 ```
-- `frozen={false}`: the layer draws nothing. Marks on screen fade out once (no eraser) and nothing new is drawn until it is `true` again. Leaving the prop out keeps the old behaviour (always on), so please pass it on both mounts (Pitch.tsx:216 and Panels.tsx:191). In the video view pass `frozen` = "the video is paused on a moment".
-- `beatKey`: marks drawn under a key are remembered outside the component, so if the layer unmounts and mounts again (2D/3D toggle, tab switch, a parent re-key) they come back exactly as they were, with no draw animation. The eraser still runs between beats.
+- `frozen={false}`: the layer draws nothing. Marks on screen fade out once (no eraser) and nothing new is drawn until it is `true` again. Leaving the prop out keeps the old behaviour (always on), so please pass it on both mounts (Pitch.tsx:216 and Panels.tsx:191). In the video view pass `frozen` = "the video is paused on a moment". Your conditional mount (`(frozen || pen || marks.length) && <InkLayer/>`) can stay, but with it the ink disappears at once on Continue; keep the layer mounted and pass `frozen` if you want the fade.
+- `beatKey`: marks drawn under a key are remembered outside the component, so if the layer unmounts and mounts again within 5 seconds (2D/3D toggle, a parent re-key, your conditional mount flipping) they come back exactly as they were, with no draw animation. A later return to the same beat counts as a new viewing and draws again. The eraser still runs between beats.
 - What caused the loop: a mark's identity used to include its `label` and `points`, so a label recomputed from live positions made a "new" mark every frame. Identity is now kind + refs + why_id (+ `at_word`), and a changed label just updates the pill. A mark that drops out of `marks` for a moment and comes straight back is kept, not redrawn.
 - The pen toolbar and fan strokes are not affected by `frozen`.
 

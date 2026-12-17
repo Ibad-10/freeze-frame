@@ -154,7 +154,7 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
   const analysis = useMemo(()=>{
     if(tab==='Video')return videoMoment?.beats[videoBeat]??(match.source==='video'?moment?.beats[index]:undefined)
     if(tab==='Ask')return answer?{...answer,say:answer.answer||'',draw:answer.draw??[]}:undefined
-    if(trial)return trial.result?{say:trial.result.say,draw:[]}:undefined
+    if(trial)return trial.result?.say?{say:trial.result.say,draw:[]}:undefined
     return moment?.beats[index]
   },[tab,answer,trial,moment,index,videoMoment,videoBeat,match.source])
   const voice=useBeats(analysis??liveLine,!!why || !!monitor || tab==='Player' || call,()=>{
@@ -177,7 +177,9 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
   const drawings=voice.drawings
   const monitored=frame?.players.find(p=>p.id===monitor)
   const canDraw=clip?!!videoMoment || (match.source==='video' && !!moment):!playing && !kickoff
-  const ink={marks:canDraw?questionInk?.marks??(analysis && !voice.live?drawings:[]):[],
+  const ink={frozen:canDraw,beatKey:videoMoment?`${videoMoment.moment_id}:${videoBeat}`:
+    tab==='Moment' && moment?`${match.match_id}:${moment.moment_id}:${index}`:undefined,
+    marks:canDraw?questionInk?.marks??(analysis && !voice.live && beat===analysis?drawings:[]):[],
     audio:questionInk?.meta?.audio,words:questionInk?.meta?.words,playing:!!questionInk,penEnabled:canDraw && pen,
     onMarkClick:analysis||questionInk?(m:{why_id?:string;refs?:string[];type?:string;kind?:string})=>{
       if(clip && (m.kind||m.type)==='ring' && m.refs?.length){
@@ -318,7 +320,7 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
   const words=beat?.say.trim().split(/\s+/)??[]
   const current=voice.word<0?words.length-1:voice.word
   const caption=<span className="spoken">{words.slice(0,current+1).map((w,i)=><span key={i} className={i===current?'now':''}>{named(w,clip?[]:players)} </span>)}</span>
-  const whyId=drawings[0]?.why_id || beat?.draw[0]?.why_id
+  const whyId=canDraw && !voice.live && (drawings[0]?.why_id || beat?.draw[0]?.why_id)
   const chips=area?["What's happening here?","Who's overloaded?","Is this space dangerous?"]:moment?.chips?.map(q=>named(q,players))??[]
   return <main className={`wrap ${playing?'playing':''} ${featured?'stopped':''} ${three?'cinema':''} ${slim?'slim':''} ${kickoff?'ready':''}`}
     onPointerMove={e=>{

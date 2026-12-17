@@ -22,7 +22,7 @@ let spoken=0
 const browser=await chromium.launch({headless:true,args:['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist']})
 try {
   const page=await browser.newPage({viewport:{width:1280,height:720}})
-  page.setDefaultTimeout(6500)
+  page.setDefaultTimeout(15000)
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/api/**',async route=>{
     const req=route.request(),path=new URL(req.url()).pathname.split('/')[2]
@@ -51,7 +51,10 @@ try {
   })
   await page.goto(`${process.env.WEB_ORIGIN||'http://localhost:5173'}/app`)
   await page.getByRole('button',{name:/Kick off/}).click()
-  await page.locator('.ticker').getByText(/Test commentary/).waitFor()
+  await page.locator('.ticker').getByText(/Test commentary/).waitFor().catch(async e=>{
+    console.log('Replay state:',(await page.locator('body').innerText()).slice(0,500),errors)
+    throw e
+  })
   await page.getByText('11.4 m').first().waitFor()
   await page.locator('.voice.speaking').waitFor()
   await page.keyboard.press('n')

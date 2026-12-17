@@ -7,6 +7,7 @@
 - 17:08 London - Nav rebuilt to match the app (INBOX 16:58): fixed glass bar, wordmark, Live match (/app?view=live), Video (/app?view=video), How it works (red underline), Call the Gaffer. CTAs go to /app?view=live. Web agent told in web/INBOX.md, with an ask to honour ?call=1. check.mjs passes all 8 checks; final shots in shots/final-*.jpg.
 - 17:08 London - Hero scroll in headless Chromium measures 21-30 fps at 1440x900 with the WebGL canvas visible and 50-60 with it hidden; chapters measure 56-60. Shader cost was ruled out (flat render is as slow), so this looks like headless compositing of a large canvas. Mitigations kept: quality ladder (full, light, flat, still image) and frame skipping while the hero scrolls. Not verified in a headed browser.
 - 17:08 London - Sign-in (optional) not built: there is no VITE_CLERK_PUBLISHABLE_KEY in the web env, so the button would be hidden, and adding a dependency to the shared package.json this close to the freeze was not worth the risk.
+- 17:13 London - Feature freeze. Built bundle smoke-tested (vite build + preview on a spare port): all checks pass there too. Added: `/#story` deep link now lands on the first chapter (the app's "How it works" link), drag handler no longer depends on render timing. check.mjs now has 9 checks. Of the last four runs on the dev server, three passed and one failed at the drag step; the cause was not confirmed (the dev server reloads whenever another agent saves a file), and the next two runs passed.
 
 ## Handover
 
@@ -17,7 +18,7 @@
 
 **How to check it** (dev server on 5173 must be running)
 - `cd web && npx tsc --noEmit`
-- `cd landing && node check.mjs` runs 8 browser checks (set `BASE=http://host:port` to test a built bundle).
+- `cd landing && node check.mjs` runs 9 browser checks (set `BASE=http://host:port` to test a built bundle).
 - `node shoot.mjs <name> "<scrolls>" "1440x900,390x844"` takes screenshots into `shots/`; a scroll can be pixels or `#chapter@0.5`.
 - `node capture.mjs` re-captures `hero-still.jpg` after any change to the 3D scene or colours.
 - `node perf.mjs 1440x900` reports fps per section while scrolling.
