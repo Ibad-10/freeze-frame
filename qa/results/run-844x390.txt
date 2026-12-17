@@ -1,0 +1,23 @@
+PASS 01 landing (7461 ms) status 200 enterButton=true fps=41
+PASS 02 enter app (4339 ms) url=/app players=22 canvas=0
+FAIL 03 live match plays (8201 ms) clock did not advance (10:23 -> 10:23)
+FAIL 04 freeze at a moment (N / Next moment) (28051 ms) locator.waitFor: Timeout 20000ms exceeded.
+FAIL 05 beats and drawings (10673 ms) no drawings on pitch; beats=0
+FAIL 06 tap a drawing -> Why drawer (2022 ms) no visible drawing to tap
+FAIL 07 caption Why? button -> drawer (2303 ms) no Why? button
+FAIL 08 Escape closes drawer (2548 ms) dialog still open after Escape
+FAIL 09 drag a defender -> what-if (14180 ms) locator.waitFor: Timeout 12000ms exceeded.
+FAIL 10 what-if Before/After toggle (2197 ms) no Before toggle
+FAIL 11 load card (2152 ms) no load card found (tab=false)
+FAIL 12 Ask the gaffer (2310 ms) no question box (tab=false)
+FAIL 13 video view (2110 ms) no <video> element (tab=false); credit=false
+FAIL 14 next moment button (2138 ms) no Next moment button visible
+FAIL 15 speed buttons 1x 4x 16x (2178 ms) missing speed button 1×
+FAIL 16 truth scan (1929 ms) no SoccerTrack video credit
+PASS 17 final layout audit (1906 ms) overflowX=false clipped=0 offscreen=0 small=0 overlaps=0 lowContrast=0
+
+844x390: 3/17 steps passed
+request counts {"/mock/match.json":2,"/mock/moment.json":1,"/mock/whatif.json":1,"/mock/why.json":1,"/mock/video.json":1,"/mock/frames.json":2,"/api/match":8,"/mock/load.json":1,"/api/ch_stats":12,"/api/load":3,"/api/video":3,"/api/frame":3}
+slow ["1670 ms GET /api/video","2592 ms GET /api/load","2556 ms GET /api/frame","3282 ms GET /api/load","2550 ms GET /api/frame","2865 ms GET /api/load"]
+failed ["GET http://localhost:8000/api/match net::ERR_CONNECTION_REFUSED","GET http://localhost:8000/api/match net::ERR_CONNECTION_REFUSED","GET http://localhost:8000/api/match net::ERR_CONNECTION_REFUSED","GET http://localhost:8000/api/match net::ERR_CONNECTION_REFUSED","GET http://localhost:8000/api/match net::ERR_CONNECTION_REFUSED","GET http://localhost:8000/api/video net::ERR_ABORTED","GET http://localhost:8000/api/video net::ERR_ABORTED"]
+console 5 pageerrors 0 failed 7 bad 0

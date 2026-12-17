@@ -1,0 +1,131 @@
+{
+ "reference": "phys_check.json per_player_ref (kloppy + Shaw SG speed, 25 fps)",
+ "rows": [
+  {
+   "match_id": "metrica_game1",
+   "id": "#P23",
+   "sprints_ref": 18,
+   "distance_ref": 10303.8,
+   "hsr_ref": 917.9,
+   "current": {
+    "windows": 19,
+    "distance_m": 10178.0,
+    "hsr_m": 923.0,
+    "sprints": 101
+   },
+   "patched": {
+    "windows": 19,
+    "distance_m": 10178.0,
+    "hsr_m": 923.0,
+    "sprints": 16
+   },
+   "patched_fatigue_cte_ok": true,
+   "patched_live_sprints": 16
+  },
+  {
+   "match_id": "metrica_game1",
+   "id": "#P3",
+   "sprints_ref": 6,
+   "distance_ref": 9580.6,
+   "hsr_ref": 320.0,
+   "current": {
+    "windows": 19,
+    "distance_m": 9475.0,
+    "hsr_m": 344.2,
+    "sprints": 37
+   },
+   "patched": {
+    "windows": 19,
+    "distance_m": 9475.0,
+    "hsr_m": 344.2,
+    "sprints": 5
+   },
+   "patched_fatigue_cte_ok": true,
+   "patched_live_sprints": 5
+  },
+  {
+   "match_id": "metrica_game1",
+   "id": "#P8",
+   "sprints_ref": 20,
+   "distance_ref": 11210.1,
+   "hsr_ref": 1348.2,
+   "current": {
+    "windows": 19,
+    "distance_m": 11060.0,
+    "hsr_m": 1332.4,
+    "sprints": 155
+   },
+   "patched": {
+    "windows": 19,
+    "distance_m": 11060.0,
+    "hsr_m": 1332.4,
+    "sprints": 13
+   },
+   "patched_fatigue_cte_ok": true,
+   "patched_live_sprints": 13
+  },
+  {
+   "match_id": "metrica_g1",
+   "id": "#P23",
+   "sprints_ref": 18,
+   "distance_ref": 10303.8,
+   "hsr_ref": 917.9,
+   "current": {
+    "windows": 19,
+    "distance_m": 10164.0,
+    "hsr_m": 919.1,
+    "sprints": 22
+   },
+   "patched": {
+    "windows": 19,
+    "distance_m": 10164.0,
+    "hsr_m": 919.1,
+    "sprints": 18
+   },
+   "patched_fatigue_cte_ok": true,
+   "patched_live_sprints": 18
+  },
+  {
+   "match_id": "metrica_g1",
+   "id": "#P3",
+   "sprints_ref": 6,
+   "distance_ref": 9580.6,
+   "hsr_ref": 320.0,
+   "current": {
+    "windows": 19,
+    "distance_m": 9449.0,
+    "hsr_m": 329.6,
+    "sprints": 19
+   },
+   "patched": {
+    "windows": 19,
+    "distance_m": 9449.0,
+    "hsr_m": 329.6,
+    "sprints": 7
+   },
+   "patched_fatigue_cte_ok": true,
+   "patched_live_sprints": 7
+  },
+  {
+   "match_id": "metrica_g1",
+   "id": "#P8",
+   "sprints_ref": 20,
+   "distance_ref": 11210.1,
+   "hsr_ref": 1348.2,
+   "current": {
+    "windows": 19,
+    "distance_m": 11046.0,
+    "hsr_m": 1337.1,
+    "sprints": 51
+   },
+   "patched": {
+    "windows": 19,
+    "distance_m": 11046.0,
+    "hsr_m": 1337.1,
+    "sprints": 19
+   },
+   "patched_fatigue_cte_ok": true,
+   "patched_live_sprints": 20
+  }
+ ]
+}

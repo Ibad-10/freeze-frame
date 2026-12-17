@@ -1,0 +1,35 @@
+== apiDown
+PASS 01 load with API down (7780 ms) synthetic=true offline=true text="MOMENT MACHINE HOM 0 : 0 AWY 10:27 1× 4× 16× REPLAY · LIVE PIPELINE SYNTHETIC OFFLINE · RETRY HOM 2D 1 2 3 4 5 6 7 8 9 10 11 1 2 3 4 5 6 7 8 9 10 11 Home FC vs "
+   counts {"/api/match":1,"/mock/match.json":1,"/mock/frames.json":1,"/mock/load.json":1,"/mock/video.json":1} pageerrors 0 console 1
+== apiDiesMidSession
+PASS 01 load normally (4454 ms) synthetic=false
+PASS 02 N with API dead (7109 ms) error-ui=true clock=10:24
+PASS 03 drag with API dead (6769 ms) error-ui=true
+PASS 04 recover after API back (click Retry if shown) (8941 ms) retry=0 clock 13:52->13:53
+   counts {"/api/match":3,"/api/load":2,"/api/video":2,"/api/stream":2,"/api/moment/:id":1,"/mock/match.json":1,"/mock/frames.json":1,"/mock/load.json":1,"/mock/video.json":1,"/mock/moment.json":1} pageerrors 0 console 2
+== apiSlow
+PASS 01 load (3649 ms) 
+PASS 02 N with 6 s moment delay: loading feedback? (2228 ms) feedback=true
+PASS 03 N again during load (stale result must be ignored) (14814 ms) title="COUNTER-PRESS: 3 PLAYERS ON THE BALL WITHIN 5 S" clock=13:49
+PASS 04 drag with 6 s whatif delay: progress shown? then Continue mid-flight (12192 ms) progress=false lateResultShownAfterContinue=false
+   counts {"/api/match":2,"/api/load":2,"/api/video":2,"/api/stream":3,"/api/moment/:id":3} pageerrors 0 console 0
+== hammer
+PASS 01 load (3484 ms) 
+PASS 02 Next moment x8 fast (13460 ms) moment requests=8 title="COUNTER-PRESS: 3 PLAYERS ON THE BALL WITHIN 5 S" clock=16:55
+PASS 03 speed buttons x30 random fast (8244 ms) stream opens=30 pressed=16×,Moment clock 17:16->17:16
+PASS 04 Space x10 fast (3638 ms) label=PAUSE errors=0
+PASS 05 drag 5 times quickly (13796 ms) whatif requests=0 panel="Moment Load Ask Video MOMENT FREEZE / 13:53 COUNTER-PRESS SWARMS THE CARRIER COUNTER PRESS 01 Morata, Cucurella and Fabián close in on Maino"
+   counts {"/api/match":2,"/api/load":2,"/api/video":2,"/api/stream":38,"/api/moment/:id":9,"/api/audio/5c9956be75657dc5c562.mp3":1,"/api/player/%23P1":1,"/api/player/%23P10":1,"/api/player/%23P11":1,"/api/player/%23P16":1,"/api/player/%23P17":1} pageerrors 0 console 5
+== resize
+PASS 01 load + freeze (5206 ms) 
+PASS 02 resize to 390x844 (1838 ms) overflowX=false offscreen=1 overlaps=0 
+PASS 03 resize to 844x390 (1763 ms) overflowX=false offscreen=2 overlaps=0 
+PASS 04 resize to 1280x720 (2111 ms) overflowX=false offscreen=0 overlaps=0 
+PASS 05 resize to 1440x900 (2132 ms) overflowX=false offscreen=0 overlaps=0 
+   counts {"/api/match":1,"/api/load":1,"/api/video":1,"/api/stream":1,"/api/moment/:id":1} pageerrors 0 console 0
+== reducedMotion
+PASS 01 reduced motion freeze (2052 ms) running long/infinite animations=0 
+   counts {"/api/match":1,"/api/load":1,"/api/video":1,"/api/stream":1,"/api/moment/:id":1} pageerrors 0 console 0
+== audioCount
+FAIL 01 play 3 moments through all beats, count TTS/audio (41348 ms) locator.waitFor: Timeout 25000ms exceeded.
+   counts {"/api/match":1,"/api/load":1,"/api/video":1,"/api/stream":1,"/api/moment/:id":2} pageerrors 0 console 1

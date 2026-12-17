@@ -1,0 +1,251 @@
+{
+  "vp": "390x844",
+  "query": "",
+  "started": "2026-12-17T16:30:30.574Z",
+  "landingText": "FREEZE\nFRAME\nENTER THE LIVE MATCH\n\nMATCHDAY · LIVE MODELS ON MODAL GPUS\n\nINSIGHT AT THE\nSPEED OF THE MATCH.\n\nLive models on Modal GPUs read every frame, freeze the moment that matters, and explain it while the game is still on.\n\nENTER THE LIVE MATCH\nWATCH A MOMENT\n\nA LIVE SECOND SCREEN FOR FANS\n\nA real match plays through the pipeline. Freeze Frame spots the moment that matters, stops play, draws it on the grass in real metres and explains it while the game is still on. Then you take over as manager.\n\n01\n04\n\nEVERY FRAME, TRACKED.\n\nThe match video goes to Modal. GPUs find every player in every ",
+  "landingIsApp": true,
+  "landingAudit": {
+    "overflowX": false,
+    "scrollW": 390,
+    "innerW": 390,
+    "clipped": [],
+    "offscreen": [],
+    "small": [],
+    "overlaps": [],
+    "lowContrast": []
+  },
+  "caption": "",
+  "truthText": "FREEZE\nFRAME\nESP\n0 : 0\nENG\n22:25\nREPLAY · LIVE PIPELINE\n23\n17\n7\n1\n2\n5\n6\n2\n3\n26\n4\n7\n11\n10\n9\n3\n14\n24\n16\n8\n19\n10\nBuilt at Craven Cottage · Cottage Clásico '26\nEvents: StatsBomb open data · Video: research sample clip\nWHY THIS DRAWING?\nPCT_VS_FIRST15 #P4 = -32.7\n\nVerified\n\nReferences: #P4\n\nComputed\n-32.7\nClaimed\n-32.7\nTolerance\n0.5\nCLICKHOUSE SQL\nWITH s AS (\nSELECT intDiv(toUInt32(t), 300) * 5 AS minute_start,\n       round(sum(ifNull(speed, 0)) * 0.1) AS distance_m,\n       round(sumIf(speed * 0.1, speed > 5.5), 1) AS hsr_m,\n       countIf(run_start) AS sprints\nFROM (\n  SELECT t, speed,\n         ifNull(speed, 0) > 7 AND lagInFrame(ifNull(speed, 0), 1, 0) OVER w <= 7 AS run_start\n  FROM frames\n  WHERE match_id = '3943043' AND id = '#P4' AND t < intDiv(toUInt32(1345.0), 300) * 300\n  WINDOW w AS (ORDER BY t ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)\n)\nGROUP BY minute_start HAVING count() >= 1500\nORDER BY minute_start)\nSELECT round(avgIf(hsr_m, minute_start < 15), 1) AS baseline_first15,\n       argMax(hsr_m, minute_start) AS last_hsr,\n       argMax(sprints, minute_start) AS last_sprints,\n       round(avg(hsr_m), 1) AS mean_hsr,\n       round(last_hsr / nullIf(baseline_first15, 0), 2) AS fatigue_index,\n       round((last_hsr / nullIf(baseline_first15, 0) - 1) * 100, 1) AS pct_vs_first15,\n       round(last_hsr / nullIf(mean_hsr, 0), 2) AS acute_chronic,\n       round(last_sprints / 5, 2) AS sprint_density,\n       count() AS windows\nFROM s\n\nsql\n\nOpen trace · Langfuse\nSPAIN V ENGLAND\nKick off, with commentary\nWatch silently",
+  "audit": {
+    "overflowX": false,
+    "scrollW": 390,
+    "innerW": 390,
+    "clipped": [],
+    "offscreen": [],
+    "small": [],
+    "overlaps": [],
+    "lowContrast": []
+  },
+  "steps": [
+    {
+      "id": "01",
+      "label": "landing",
+      "ok": false,
+      "ms": 9103,
+      "note": "page.evaluate: Execution context was destroyed, most likely because of a navigation.",
+      "shot": "shots/390x844-01-landing.png"
+    },
+    {
+      "id": "02",
+      "label": "enter app",
+      "ok": true,
+      "ms": 6451,
+      "note": "url=/app players=22 canvas=0",
+      "shot": "shots/390x844-02-enter-app.png"
+    },
+    {
+      "id": "03",
+      "label": "live match plays",
+      "ok": false,
+      "ms": 5024,
+      "note": "page.evaluate: Execution context was destroyed, most likely because of a navigation.",
+      "shot": "shots/390x844-03-live-match-plays.png"
+    },
+    {
+      "id": "04",
+      "label": "freeze at a moment (N / Next moment)",
+      "ok": false,
+      "ms": 22376,
+      "note": "locator.waitFor: Timeout 20000ms exceeded.",
+      "shot": "shots/390x844-04-freeze-at-a-moment-n-next-moment-.png"
+    },
+    {
+      "id": "05",
+      "label": "beats and drawings",
+      "ok": false,
+      "ms": 10953,
+      "note": "no drawings on pitch; beats=0",
+      "shot": "shots/390x844-05-beats-and-drawings.png"
+    },
+    {
+      "id": "06",
+      "label": "tap a drawing -> Why drawer",
+      "ok": false,
+      "ms": 4099,
+      "note": "no visible drawing to tap",
+      "shot": "shots/390x844-06-tap-a-drawing-why-drawer.png"
+    },
+    {
+      "id": "07",
+      "label": "caption Why? button -> drawer",
+      "ok": false,
+      "ms": 3070,
+      "note": "no Why? button",
+      "shot": "shots/390x844-07-caption-why-button-drawer.png"
+    },
+    {
+      "id": "08",
+      "label": "Escape closes drawer",
+      "ok": false,
+      "ms": 3059,
+      "note": "dialog still open after Escape",
+      "shot": "shots/390x844-08-escape-closes-drawer.png"
+    },
+    {
+      "id": "09",
+      "label": "drag a defender -> what-if",
+      "ok": false,
+      "ms": 21449,
+      "note": "locator.waitFor: Timeout 12000ms exceeded.",
+      "shot": "shots/390x844-09-drag-a-defender-what-if.png"
+    },
+    {
+      "id": "10",
+      "label": "what-if Before/After toggle",
+      "ok": false,
+      "ms": 1144,
+      "note": "no Before toggle",
+      "shot": "shots/390x844-10-what-if-before-after-toggle.png"
+    },
+    {
+      "id": "11",
+      "label": "load card",
+      "ok": true,
+      "ms": 2091,
+      "note": "tab=true",
+      "shot": "shots/390x844-11-load-card.png"
+    },
+    {
+      "id": "12",
+      "label": "Ask the gaffer",
+      "ok": false,
+      "ms": 8540,
+      "note": "locator.tap: Timeout 8000ms exceeded.",
+      "shot": "shots/390x844-12-ask-the-gaffer.png"
+    },
+    {
+      "id": "13",
+      "label": "video view",
+      "ok": false,
+      "ms": 8375,
+      "note": "locator.tap: Timeout 8000ms exceeded.",
+      "shot": "shots/390x844-13-video-view.png"
+    },
+    {
+      "id": "14",
+      "label": "next moment button",
+      "ok": false,
+      "ms": 8478,
+      "note": "locator.tap: Timeout 8000ms exceeded.",
+      "shot": "shots/390x844-14-next-moment-button.png"
+    },
+    {
+      "id": "15",
+      "label": "speed buttons 1x 4x 16x",
+      "ok": false,
+      "ms": 378,
+      "note": "missing speed button 1×",
+      "shot": "shots/390x844-15-speed-buttons-1x-4x-16x.png"
+    },
+    {
+      "id": "16",
+      "label": "truth scan",
+      "ok": false,
+      "ms": 402,
+      "note": "no SoccerTrack video credit",
+      "shot": "shots/390x844-16-truth-scan.png"
+    },
+    {
+      "id": "17",
+      "label": "final layout audit",
+      "ok": true,
+      "ms": 388,
+      "note": "overflowX=false clipped=0 offscreen=0 small=0 overlaps=0 lowContrast=0",
+      "shot": "shots/390x844-17-final-layout-audit.png"
+    }
+  ],
+  "log": {
+    "console": [
+      "[error] Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "pageerrors": [],
+    "failed": [
+      "GET http://localhost:5173/node_modules/.vite/deps/motion_react.js?v=e277dffe net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/.vite/deps/react-D1_2JEJz.js?v=1642bf43 net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/.vite/deps/jsx-runtime-ByMGA3PE.js?v=1642bf43 net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/.vite/deps/react-dom-B6yRvNSx.js?v=1642bf43 net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/.vite/deps/lucide-react.js?v=1642bf43 net::ERR_ABORTED",
+      "GET http://localhost:5173/src/Pitch.tsx?t=1797524864363 net::ERR_ABORTED",
+      "GET http://localhost:5173/src/Analysis.tsx?t=1797524864363 net::ERR_ABORTED",
+      "GET http://localhost:5173/src/Panels.tsx?t=1797524864363 net::ERR_ABORTED",
+      "GET http://localhost:5173/src/useBeats.ts?t=1797524882549 net::ERR_ABORTED",
+      "GET http://localhost:5173/src/Timeline.tsx?t=1797524864363 net::ERR_ABORTED",
+      "GET http://localhost:5173/src/Monitor.tsx?t=1797524864363 net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1642bf43 net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/vite/dist/client/env.mjs net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/.vite/deps/react-D1_2JEJz.js?v=1642bf43 net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/.vite/deps/jsx-runtime-ByMGA3PE.js?v=1642bf43 net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/.vite/deps/react-dom-B6yRvNSx.js?v=1642bf43 net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/.vite/deps/measure-dWyFL06k.js?v=1642bf43 net::ERR_ABORTED",
+      "GET http://localhost:5173/node_modules/.vite/deps/MeasureLayout-B5Jd6cn2.js?v=1642bf43 net::ERR_ABORTED",
+      "GET http://localhost:8000/api/ch_stats net::ERR_CONNECTION_REFUSED"
+    ],
+    "bad": [],
+    "counts": {
+      "/mock/match.json": 1,
+      "/mock/moment.json": 1,
+      "/mock/whatif.json": 1,
+      "/mock/why.json": 1,
+      "/mock/video.json": 1,
+      "/mock/frames.json": 1,
+      "/api/match": 2,
+      "/api/ch_stats": 19,
+      "/api/load": 2,
+      "/api/video": 2,
+      "/api/frame": 2,
+      "/api/player/%23P4": 1,
+      "/api/why/:id": 1
+    },
+    "requests": [
+      "12.7s GET /mock/match.json",
+      "12.7s GET /mock/moment.json",
+      "12.7s GET /mock/whatif.json",
+      "12.7s GET /mock/why.json",
+      "12.7s GET /mock/video.json",
+      "12.8s GET /mock/frames.json",
+      "18.1s GET /api/match",
+      "18.4s GET /api/ch_stats",
+      "18.4s GET /api/load",
+      "18.4s GET /api/video",
+      "18.4s GET /api/frame?t=1345.0",
+      "23.5s GET /api/ch_stats",
+      "28.7s GET /api/match",
+      "29.6s GET /api/ch_stats",
+      "29.6s GET /api/load",
+      "29.7s GET /api/video",
+      "29.7s GET /api/frame?t=1345.0",
+      "34.6s GET /api/ch_stats",
+      "39.6s GET /api/ch_stats",
+      "44.6s GET /api/ch_stats",
+      "50.9s GET /api/ch_stats",
+      "55.9s GET /api/ch_stats",
+      "61.8s GET /api/ch_stats",
+      "69.0s GET /api/ch_stats",
+      "72.3s GET /api/player/%23P4?t=1345.0",
+      "74.0s GET /api/ch_stats",
+      "79.0s GET /api/ch_stats",
+      "84.1s GET /api/ch_stats",
+      "89.1s GET /api/ch_stats",
+      "94.7s GET /api/ch_stats",
+      "94.8s GET /api/why/w_player_P4_4_1a_4d79a8",
+      "99.7s GET /api/ch_stats",
+      "104.7s GET /api/ch_stats",
+      "109.7s GET /api/ch_stats",
+      "114.7s GET /api/ch_stats"
+    ],
+    "slow": [
+      "1822 ms GET /api/load",
+      "2106 ms GET /api/player/%23P4"
+    ]
+  }
+}

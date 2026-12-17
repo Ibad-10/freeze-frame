@@ -1,0 +1,107 @@
+{
+  "1440x900": {
+    "vp": "1440x900",
+    "loadMs": 3414,
+    "heroFps": {
+      "fps": 31.8,
+      "worst_ms": 116.7,
+      "jank_frames": 5,
+      "frames": 63
+    },
+    "heroAudit": {
+      "overflowX": false,
+      "scrollW": 1440,
+      "innerW": 1440,
+      "clipped": [],
+      "offscreen": [],
+      "small": [],
+      "overlaps": [],
+      "lowContrast": [
+        "span \"04\" ratio=3.93 alpha=1.00 size=12",
+        "li \"PLAYERS\" ratio=3.93 alpha=1.00 size=12",
+        "li \"METRES\" ratio=3.93 alpha=1.00 size=12",
+        "em \"GAP BETWEEN THE CENTRE-BACKS\" ratio=3.93 alpha=1.00 size=12",
+        "p.lp-say \"“Four steps across, the lane shuts: chan\" ratio=18.32 alpha=0.22 size=17.28",
+        "p \"Scenes on this page are drawn from synth\" ratio=3.93 alpha=1.00 size=13"
+      ]
+    },
+    "height": 13829,
+    "scrollFps": [
+      35.2,
+      56.7,
+      53.3,
+      58.9,
+      47.8,
+      52.2,
+      60,
+      56.7,
+      57.8,
+      58.9,
+      57.8,
+      57.7,
+      60,
+      55.6,
+      60
+    ],
+    "text": "FREEZE\nFRAME\nHow it works\nStack\nENTER THE LIVE MATCH\n14.5 m\n\nMATCHDAY · LIVE MODELS ON MODAL GPUS\n\nINSIGHT AT THE\nSPEED OF THE MATCH.\n\nLive models on Modal GPUs read every frame, freeze the moment that matters, and explain it while the game is still on.\n\nENTER THE LIVE MATCH\nWATCH A MOMENT\n\n10:03\nREPLAY · 22 PLAYERS AT 10 HZ · GAP MEASURED LIVE IN METRES\nSYNTHETIC TRACKING DATA\n\n01\n04\n\nEVERY FRAME, TRACKED.\n\nThe match video goes to Modal. GPUs find every player in every frame and turn pixels into pitch metres, so the models reason about real distances.\n\nVIDEO\nPLAYERS\nMETRES\nx 54.0 m\ny 31.0 m\n105 m\n68 m\nL4\nL4\nL4\nL4\nL4\nL4\nL4\nL4\nL4\nL4\n\n750 / 750 frames across 10 Modal GPU containers EXAMPLE\n\n02\n04\n\nTHE MOMENT, FROZEN.\n\nWhen the shape breaks, play stops by itself. The gap is drawn on the grass in metres, and the pundit tells you what you are looking at.\n\n10:30\nMOMENT FREEZE\nGAP BETWEEN THE CENTRE-BACKS\nOFFSIDE LINE\n11.4 m\n\nTheir nine attacks it, and he is onside.\nEXAMPLE · SYNTHETIC MATCH\n\n03\n04\n\nYOU’RE THE MANAGER.\n\nDrag a defender. Modal GPUs play out thousands of futures, and the pitch-control map redraws with the new chance of conceding.\n\n4\n\nDRAG NUMBER 4\n\nCHANCE OF CONCEDING, NEXT 10 S\n12%\n31% → 12% EXAMPLE\n\n“Four steps across, the lane shuts: chance of conceding falls from 31% to 12%.”\n\n10,000 rollouts · Modal L4 GPUs · 1.84 s EXAMPLE\n\n04\n04\n\nEVERY LINE IS PROVEN.\n\nTap any drawing to see the query behind it. A verifier recomputes the number in ClickHouse before it reaches the screen, and the whole trace is kept in Langfuse.\n\nWHY THIS LINE?\nGAP #P3-#P4 = 11.4 M\nSELECT ... FROM frames WHERE t = 630 AND id IN ('#P3','#P4')\nRECOMPUTED IN CLICKHOUSE\n11.38\nSAID ON SCREEN\n11.4\nTOLERANCE\n±0.3\n\nVERIFIED\n|11.38 − 11.4| = 0.02, inside ±0.3\n\nLANGFUSE TRACE\nEXAMPLE · TIMINGS NOT TO SCALE\n\nReplay feed\nClickHouse SQL\npitch_control_v1\nClaude pundit\nVerifier\n\nBUILT ON\n\nMODAL GPUS\nPitch control and what-if rollouts, fanned out with .map()\nMODAL SANDBOXES\nRuns model-written analysis code in isolation\nCLICKHOUSE\nEvery player-frame; metrics and verifier checks in SQL\nLANGFUSE\nOne trace per moment behind the Why card\nELEVENLABS\nThe pundit’s voice\n\nKICK-OFF\n\nTHE MATCH IS ON.\nTAKE THE TOUCHLINE.\nENTER THE LIVE MATCH\n\nNo sign-in needed. Opens the replay with the live pipeline.\n\nFREEZE\nFRAME\n\nVideo: SoccerTrack v2 (Scott et al.), CC BY 4.0 · Events: StatsBomb open data · Tracking: Metrica sample data\n\nScenes on this page are drawn from synthetic mock data. Figures marked “example” are illustrations, not results.\n\nBUILT AT COTTAGE CLÁSICO ’26 · BUILT FOR THE MOMENT MACHINE CHALLENGE (MODAL)",
+    "numbers": [
+      "14.5 m",
+      "x 54.0 m",
+      "y 31.0 m",
+      "105 m",
+      "68 m",
+      "750 / 750 frames across 10 Modal GPU container",
+      "11.4 m",
+      "12%",
+      "31% → 12% EXAMPLE",
+      "e shuts: chance of conceding falls from 31% to 12%.”",
+      "10,000 rollouts · Modal L4 GPUs · 1.84 s EXAMPLE"
+    ],
+    "injury": false,
+    "credits": {
+      "soccertrack": true,
+      "statsbomb": true,
+      "metrica": true
+    },
+    "example": true,
+    "cta": 3,
+    "endAudit": {
+      "overflowX": false,
+      "scrollW": 1440,
+      "innerW": 1440,
+      "clipped": [],
+      "offscreen": [],
+      "small": [],
+      "overlaps": [],
+      "lowContrast": [
+        "span \"04\" ratio=3.93 alpha=1.00 size=12",
+        "span.hot \"MOMENT FREEZE\" ratio=3.14 alpha=1.00 size=12",
+        "em \"GAP BETWEEN THE CENTRE-BACKS\" ratio=3.93 alpha=1.00 size=12",
+        "p \"Scenes on this page are drawn from synth\" ratio=3.93 alpha=1.00 size=13"
+      ]
+    },
+    "log": {
+      "console": [],
+      "pageerrors": [],
+      "failed": [],
+      "bad": [],
+      "counts": {
+        "/mock/match.json": 1,
+        "/mock/moment.json": 1,
+        "/mock/whatif.json": 1,
+        "/mock/why.json": 1,
+        "/mock/video.json": 1,
+        "/mock/frames.json": 1
+      },
+      "requests": [
+        "4.0s GET /mock/match.json",
+        "4.0s GET /mock/moment.json",
+        "4.0s GET /mock/whatif.json",
+        "4.1s GET /mock/why.json",
+        "4.1s GET /mock/video.json",
+        "4.3s GET /mock/frames.json"
+      ],
+      "slow": []
+    }
+  }
+}

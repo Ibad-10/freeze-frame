@@ -1,0 +1,4 @@
+# Progress
+- 16:03 London - Read rules, brief, contract and mocks. Research pass done: 8 launch pages loaded headless, h1 styles measured, 10 moves written to RESEARCH.md. Reference shots in shots/ref/.
+- 16:14 London - Thin slice delivered: router at / and /app (one-line change in web/src/main.tsx, app agent told in web/INBOX.md), 3D hero from /mock/frames.json with depth of field, four pinned scroll chapters, stack strip, finale, footer. tsc clean, no console errors, 61 fps at 1440x900 headless.
+- 16:23 London - Renamed to Freeze Frame (INBOX 16:20). Added hero still image (captured from the 3D scene) for weak GPUs and reduced motion, adaptive resolution, fit-to-height chapters. landing/check.mjs passes 7 checks: live hero, CTA to /app, Watch a moment autoplay, drag changes the chance, verifier tick and credits, reduced motion, phone layout.

@@ -1,0 +1,33 @@
+# secrets
+.env
+.env.*
+!.env.example
+.devin/
+# data and media (large; rebuilt by data/fetch.py, data/build.py and video/modal_video.py)
+data/raw/
+data/out/
+video/clips/
+video/out/
+*.mp4
+*.parquet
+*.npz
+*.npy
+# tooling
+__pycache__/
+node_modules/
+.venv/
+**/.venv/
+ref/
+analytics/ref/
+.playwright-mcp/
+api/cache/
+dist/
+*.log
+devin.log
+.vercel
+deploy/.vite/
+deploy/.stage/
+qa/build/
+**/shots/
+*.webm
+deploy/.debug/

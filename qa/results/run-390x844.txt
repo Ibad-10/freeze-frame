@@ -1,0 +1,23 @@
+FAIL 01 landing (9103 ms) page.evaluate: Execution context was destroyed, most likely because of a navigation.
+PASS 02 enter app (6451 ms) url=/app players=22 canvas=0
+FAIL 03 live match plays (5024 ms) page.evaluate: Execution context was destroyed, most likely because of a navigation.
+FAIL 04 freeze at a moment (N / Next moment) (22376 ms) locator.waitFor: Timeout 20000ms exceeded.
+FAIL 05 beats and drawings (10953 ms) no drawings on pitch; beats=0
+FAIL 06 tap a drawing -> Why drawer (4099 ms) no visible drawing to tap
+FAIL 07 caption Why? button -> drawer (3070 ms) no Why? button
+FAIL 08 Escape closes drawer (3059 ms) dialog still open after Escape
+FAIL 09 drag a defender -> what-if (21449 ms) locator.waitFor: Timeout 12000ms exceeded.
+FAIL 10 what-if Before/After toggle (1144 ms) no Before toggle
+PASS 11 load card (2091 ms) tab=true
+FAIL 12 Ask the gaffer (8540 ms) locator.tap: Timeout 8000ms exceeded.
+FAIL 13 video view (8375 ms) locator.tap: Timeout 8000ms exceeded.
+FAIL 14 next moment button (8478 ms) locator.tap: Timeout 8000ms exceeded.
+FAIL 15 speed buttons 1x 4x 16x (378 ms) missing speed button 1×
+FAIL 16 truth scan (402 ms) no SoccerTrack video credit
+PASS 17 final layout audit (388 ms) overflowX=false clipped=0 offscreen=0 small=0 overlaps=0 lowContrast=0
+
+390x844: 3/17 steps passed
+request counts {"/mock/match.json":1,"/mock/moment.json":1,"/mock/whatif.json":1,"/mock/why.json":1,"/mock/video.json":1,"/mock/frames.json":1,"/api/match":2,"/api/ch_stats":19,"/api/load":2,"/api/video":2,"/api/frame":2,"/api/player/%23P4":1,"/api/why/:id":1}
+slow ["1822 ms GET /api/load","2106 ms GET /api/player/%23P4"]
+failed ["GET http://localhost:5173/node_modules/.vite/deps/motion_react.js?v=e277dffe net::ERR_ABORTED","GET http://localhost:5173/node_modules/.vite/deps/react-D1_2JEJz.js?v=1642bf43 net::ERR_ABORTED","GET http://localhost:5173/node_modules/.vite/deps/jsx-runtime-ByMGA3PE.js?v=1642bf43 net::ERR_ABORTED","GET http://localhost:5173/node_modules/.vite/deps/react-dom-B6yRvNSx.js?v=1642bf43 net::ERR_ABORTED","GET http://localhost:5173/node_modules/.vite/deps/lucide-react.js?v=1642bf43 net::ERR_ABORTED","GET http://localhost:5173/src/Pitch.tsx?t=1797524864363 net::ERR_ABORTED","GET http://localhost:5173/src/Analysis.tsx?t=1797524864363 net::ERR_ABORTED","GET http://localhost:5173/src/Panels.tsx?t=1797524864363 net::ERR_ABORTED"]
+console 1 pageerrors 0 failed 19 bad 0

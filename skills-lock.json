@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "langfuse": {
+      "commit": "b13934f961e51e99d291770901d7c2be52b29635",
+      "computedHash": "254cdb817d62fe239d4b0b071788348961e335f30997080e9c5243355b9d4820",
+      "skillPath": "skills/langfuse/SKILL.md",
+      "source": "langfuse/skills",
+      "sourceType": "github"
+    },
+    "migrate-to-langfuse": {
+      "commit": "b13934f961e51e99d291770901d7c2be52b29635",
+      "computedHash": "d31e2a3d3dbc98b6bda08ff139c1d107f14295a866f185ffc06b3eb6b2ee7cf1",
+      "skillPath": "skills/migrate-to-langfuse/SKILL.md",
+      "source": "langfuse/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

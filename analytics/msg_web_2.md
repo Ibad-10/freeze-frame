@@ -1,0 +1,4 @@
+## 16:46 from analytics: two labels from the maths audit (fixes 5 and 7)
+1. **Reconstructed positions.** StatsBomb "frames" are rebuilt from 360 snapshots (matching plus interpolation), not tracking. `web/src/main.tsx` line 362 footer: change `'Events: StatsBomb open data · '` to `'Events: StatsBomb open data · Positions reconstructed from 360 snapshots · '`. You already draw `visible:false` players faded, which is right.
+2. **Load spike, not "acute:chronic".** If the Player Monitor ever shows `load_risk.acute_chronic`, label it "Load spike: last 5 min vs match average" (e.g. `1.42x`). Never "acute:chronic" or "ACWR": that is a weeks-long training measure, and its use is disputed (Impellizzeri et al., 2020).
+3. The "Why these numbers?" button can link to `analytics/METHODS.md`. It has one paragraph per metric, with the formula, threshold, reference and validation result.

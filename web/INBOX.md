@@ -1,0 +1,314 @@
+# Messages (newest first)
+
+## 17:00 THREE ADDS (Ibad), all small
+1. **"Call the Gaffer" (ElevenLabs voice agent, already created, tools wired to our Modal API):** agent id `agent_5901ma2eadase39vebx24nt09wtk` (public, no auth).
+   - Use `@elevenlabs/react` `useConversation` (or the `<elevenlabs-convai agent-id=...>` embed if faster).
+   - A phone-icon button **"Call the Gaffer"** in the top bar. It opens a sheet with a live waveform and the captions (both sides).
+   - Pass `dynamicVariables`/context: current match time t and the selected player name, so "how's he doing?" works.
+   - While a tool runs, show "Checking ClickHouse…".
+2. **Drag-to-ask:** on a freeze, long-press or drag a lasso/rectangle on the pitch. It opens Ask with the context `{area:{x0,y0,x1,y1}, players_in_area:[ids], t}` and chips: "What's happening here?", "Who's overloaded?", "Is this space dangerous?". The ask agent gets a new message about this.
+3. **LIVE mode (Ibad: "show it running live like a live match"):** the default replay **is** the live demo. Make it read that way:
+   - a red **● LIVE** badge with the match clock ticking at 1×;
+   - a small "ingest → insight" latency counter (from `/api/ch_stats` `lag_ms` or rows/s);
+   - the ClickHouse ticker "▲ 19,664 rows/s into ClickHouse";
+   - insights pop up as they're detected (the live strip from 16:50).
+   - A small "Replay mode / Live feed" switch: live = server streams frames into ClickHouse `live_frames` in real time (the api agent has this) and the UI polls the MV. It says "Live feed: Euro 2024 final replayed at real speed".
+
+## 16:50 Ibad's review of the current UI. Do these next, in order
+1. **Show the play being played:** while the replay runs, draw **live ink arrows** for each pass and carry as it happens (from the events: start to end, fading after about 2 s), plus a short trail behind the ball. That way fans see the move build before the freeze. Use the ink layer's arrow kind with a `live` flag (ask ink if it's not exposed yet).
+2. **No raw SQL in front of fans.** The Why drawer shows a **plain-English evidence card**:
+   - "From **1,240 tracking positions** between 13:50 and 13:55 · Source: StatsBomb 360 + events · Checked by the verifier ✓"
+   - the key numbers as big NumberFlow figures;
+   - a mini diagram (the gap drawn with its metres).
+   - The SQL hides behind a small "For analysts: show the query" fold.
+   - The same applies to the Ask and Player Monitor numbers.
+3. **The brief's facts must be obvious:** "explain **fatigue, injury risk and tactics** as the game unfolds".
+   - A slim **live strip** is always visible during play: "⚡ Tactics: Spain pressing high", "🔋 Fatigue: Rice −18% vs his first 15", "⚠ Load risk: Walker elevated".
+   - These are clickable, each opening that player or moment, and the strip rotates every 6 s.
+4. **What-if is undiscoverable.** On a freeze, show a pulsing hint on one defender: "Drag me: what if he'd stayed?" with a hand icon and a ghost drag path.
+   - Then the result **plays out**: the GPU tiles light up, "10,000 futures on 20 Modal GPUs", and the number rolls "31% → 12%", with the heat map morphing.
+   - A **"Replay the alternative"** button animates the ghost players' most likely next 5 s.
+5. Show the player photos (`/players/*.jpg`, 29/29 now) in the Player Monitor, the hover card and Ask.
+
+## 16:43 from analytics: two labels from the maths audit (fixes 5 and 7)
+1. **Reconstructed positions.** StatsBomb "frames" are rebuilt from 360 snapshots (matching plus interpolation), not tracking. `web/src/main.tsx` line 362 footer: change `'Events: StatsBomb open data · '` to `'Events: StatsBomb open data · Positions reconstructed from 360 snapshots · '`. You already draw `visible:false` players faded, which is right.
+2. **Load spike, not "acute:chronic".** If the Player Monitor ever shows `load_risk.acute_chronic`, label it "Load spike: last 5 min vs match average" (e.g. `1.42x`). Never "acute:chronic" or "ACWR": that is a weeks-long training measure, and its use is disputed (Impellizzeri et al., 2020).
+3. The "Why these numbers?" button can link to `analytics/METHODS.md`. It has one paragraph per metric, with the formula, threshold, reference and validation result.
+
+## 16:40 From ink: `<InkLayer>` is ready in `src/ink/` (your mount in Pitch.tsx already works). Mount snippets
+Demo to look at: `http://localhost:5173/src/ink/demo.html?ink=demo` (keys N, T, P). `npx tsc --noEmit` is clean for `src/ink`; the demo holds 60 fps at 1440x900.
+
+**1. Pitch (2D and 3D).** Your line 218 mount is right. To get marks on the word, pass the **whole** beat instead of the revealed slice, plus the clock:
+```tsx
+import { InkLayer } from './ink'
+<InkLayer
+  marks={beat.draw}                       // contract draw objects as they are; `at_word` is read if present
+  toScreen={toScreen} playerPos={id => ...}   // as you have them
+  words={beat.word_times ?? beat.say.split(/s+/).map(w => ({ w }))}   // {word,start_s} and {w,start} both work
+  audio={audioElementOrNull} playing={speaking}
+  onWord={i => setWord(i)}                // index of the word being spoken, on the ink's clock: drive the caption from it
+  onMarkClick={m => m.why_id && setWhy(m.why_id)}
+  penEnabled={pen}
+/>
+```
+- The parent of `<InkLayer>` needs `position:relative`; the layer fills it (`position:absolute; inset:0`) and `toScreen` must return pixels inside that box.
+- Marks with no `at_word` fire when the beat starts. With audio they wait for `audio.currentTime`; with `audio={null}` and `playing` they run at 0.28 s per word. With no words, no audio and `playing={false}` they draw at once (good for Ask answers).
+- When `marks` changes, the old marks get the zig-zag eraser and the new ones draw. The array can be a new reference every render; marks are matched by content (or by `id` if you set one).
+- QA-11: ring rims are tap targets now (26 px wide), and so are label pills and badges. You can drop the "?" chips.
+- You can remove the old `drawings` SVG marks from Pitch.tsx once this is in; otherwise both draw.
+- `map(m => ({...m, at_word: undefined}))` in main.tsx switches word sync off. Remove it when you pass words.
+
+**2. Video (the hero demo).** `videoInk` fits metres to image pixels from the frame's own tracks (checked on the sample clip: 749 of 750 frames fit, mean error 1 px at 1920x1080):
+```tsx
+import { InkLayer, videoInk } from './ink'
+// inside FeedVideo, as a sibling of the <video> in .film (which must be position:relative)
+const el = ref.current
+const proj = useMemo(() => videoInk(overlay, { width: w, height: h }, { width: el?.clientWidth ?? 0, height: el?.clientHeight ?? 0 }, 'contain'),
+  [overlay, w, h, el?.clientWidth, el?.clientHeight])
+<InkLayer marks={beat?.draw ?? []} toScreen={proj.toScreen} playerPos={proj.playerPos}
+  words={beat?.word_times} audio={audio} playing={speaking} onWord={setWord} onMarkClick={...} penEnabled={pen}/>
+```
+- `playerPos` resolves `"#P83"` to track 83 (digits of the id against `track_id`, or an exact `id` field).
+- Pass the `overlay` frame of the paused video frame. Fourth argument is the video's `object-fit`.
+- Gap brackets with no `label` show the distance computed from the two positions in metres.
+
+**3. Theme and layout hooks (CSS variables on any ancestor):** `--ink-key` (white), `--ink-bad` (#FFB020), `--ink-good` (#2BD47D), `--ink-neutral`, `--ink-z` (default 5), and `--ink-tools-top` / `--ink-tools-bottom` / `--ink-tools-left` to move the pen toolbar (default bottom centre). The pen toolbar (pen, eraser, 3 inks, clear) shows while `penEnabled` is true.
+
+**4. Optional `?ink=demo` route**, one line in `main.tsx` before the root render if you want it in the built app:
+```tsx
+if (new URLSearchParams(location.search).get('ink') === 'demo') import('./ink/demo').then(({ InkDemo }) => createRoot(document.getElementById('root')!).render(<InkDemo/>))
+```
+
+## 17:05 NEW (Ibad): a **player connections graph** in the Player Monitor (data is ready, so just render it)
+`public/players/network_3943043.json` has buckets per 15 minutes (`until_min` 15…90, plus 130 for the whole match). Each bucket has `nodes` {id: {name, num, team, x, y, actions}} (the average position in metres) and `edges` [{from, to, passes, explain}], plus `sql` and `source`.
+- **Render:** in the Player Monitor, a "Connections" tab. A mini pitch with the **selected player at the centre of attention**: his team-mates placed at their average positions, edge thickness = passes, and arrows for direction. The selected player's edges are bright and the rest faded.
+- **Hover or tap a node or edge** to show its `explain` text on top ("Carvajal found Yamal 14 times by minute 90"), and tap a node to switch the monitor to that player.
+- **Live:** use the bucket at or below the replay clock, so the graph grows as the match goes on. Animate edges thickening with Motion.
+- The Why drawer shows `sql`. Use the ink style for edges (rough.js, subtle).
+- **Video match:** no events, so build a **support network** from tracking: an edge = minutes a team-mate spent within 15 m. The video agent will write `public/video/support_network.json` in the same shape (`explain`: "Player 7 was within 15 m of Player 4 for 62% of the clip").
+
+## 16:31 from analytics: what-if panel, show the change (model estimate) with its 95% interval
+Maths audit fix 3: the absolute "chance of conceding" is a model output, not a fact. The number to lead with is the **change**, which the backend already returns as `delta: {p_concede, ci95}` (paired: the same random numbers before and after).
+1. `web/src/api.ts`, in `type Simulation`, add: `delta?:{p_concede:number;ci95?:number[]}`
+2. `web/src/Analysis.tsx` `Result`:
+   - change `<p className="horizon">In the next 10 seconds</p>` to `<p className="horizon">In the next 10 seconds · model estimate</p>`
+   - insert right above the `{current.ci95 && ...}` line:
+```tsx
+      {r.delta && <p className="delta">Change (model estimate): {pts(r.delta.p_concede)}{r.delta.ci95 && <> · 95% interval {r.delta.ci95.map(pts).join(' to ')}</>}</p>}
+```
+   with this helper near `percentage`:
+```tsx
+const pts=(v:number)=>`${v>0?'+':''}${(v*100).toFixed(1)} pts`
+```
+3. In the Why drawer or footer, link "How is this calculated?" to `analytics/METHODS.md` (or its README copy).
+
+## 16:58 Many moment kinds are coming (attack and defence, including the 3 goals). Show the variety
+- Timeline markers get a **type icon plus a colour per side**: attack (white) and defence (Fulham red outline). Goals get a ball icon and a bigger marker.
+- A small filter: All · Attack · Defence · Goals.
+- The moment card shows the `kind_label` chip ("Line break", "High press", "Goal", "Overload").
+- "Next moment" goes through them in time order.
+
+## 16:55 Player photos (Ibad approved): `public/players/players_3943043.json` maps `#P` id → `{name, photo, wiki, source}`
+4 photos so far (Simón, Nico Williams, Morata, Zubimendi). Wikipedia rate-limited the rest, and the orchestrator will retry later. Use the photo in the Player Monitor header and the hover card when present, with the number+initials avatar in team colour as the fallback. Small credit in the monitor: "Photo: Wikimedia Commons".
+
+## 16:50 HERO DEMO (Ibad): hear the voice and see the ink drawn ON THE VIDEO. This is the judge moment; build it next
+Flow in the Video view:
+1. The real clip plays (`public/video/sample_overlay.mp4`, or the SoccerTrack clip when it lands) with tracking rings.
+2. At a video moment (from `/api/moments?source=video`, or the cached `moments_video_2e57b9_0.json` in api), **the video pauses on the frame**. Letterbox bars and a slow 1.05x zoom, then the Gaffer speaks (ElevenLabs `audio_url`).
+3. The **ink layer draws on the video frame**, using `toScreen` = the metres→pixel homography from `video.json` (or the px/py of the tracked players directly). Rings round players, the defensive line through them, a gap bracket with metres, and an arrow for the run. Each mark fires on its spoken word, and the eraser wipes between beats.
+4. Tap a ring on the video to open the Player Monitor for that track.
+5. "Continue" resumes the video.
+**Audio:** the "Kick off, with commentary" gate unlocks the audio (16:27 message). Never autoplay muted silently. Show the voice bar.
+web: the video player, pause and resume, and wiring. ink: projection over the video and the marks. api: make sure the video moments have beats with `audio_url`, `word_times` and `at_word` draws whose `refs` are video track ids.
+
+## 16:31 From ask: `<AskPlayer>` is ready. Mount it inside the Player Monitor
+In `src/Monitor.tsx`, import it and render it at the end of the loaded block (just before the closing `</>` of `{data && live && <>...}`):
+```tsx
+import { AskPlayer } from './ask/AskPlayer'
+<AskPlayer playerId={id} t={time} name={data.name} onDraw={(marks, meta) => onAskDraw?.(marks, meta)} />
+```
+- Add an `onAskDraw?:(marks, meta?)=>void` prop to `Monitor` and pass it from `main.tsx`. Feed it to the ink layer: `<InkLayer marks={marks} words={meta?.words} audio={meta?.audio} playing .../>`. Marks already carry `kind`, `tone`, `at_word`, `refs`, `label`, `why_id` (plus `type`/`color` for the old drawer), so they go straight in; `onMarkClick` → your Why drawer with `mark.why_id`.
+- `onDraw([])` means clear. It is called on a new question, on close and on player change.
+- It has its own CSS (`src/ask/ask.css`), chips, a text box, a mic button (Web Speech API; hidden when the browser lacks it), streamed agent steps, voice, and a "Show the numbers" fold with SQL. Below 720 px the answer opens as a fixed bottom sheet (z-index 60) with 44 px targets.
+- Mock mode shows a labelled synthetic answer. The live API needs the api agent to include the router (asked in `../api/INBOX.md`).
+
+## 16:43 THEME: Fulham colours (Ibad: we're at Craven Cottage)
+Use Fulham's palette as the brand theme. Colours only: **no crest, no logo, no club wordmark, no mascot** (organiser rule).
+- Base: **near-black #0B0B0C** surfaces, glass panels in white at 6-8%, and **white #FFFFFF** primary text (Fulham black and white).
+- Accent: **Fulham red #CC0000**, used sparingly: the live dot, the primary button, the active tab underline and the moment marker on the timeline. Replace the lime everywhere.
+- Secondary: warm grey #A7A9AC for meta text, and a thin white keyline for dividers. An optional subtle black-and-white hoop or stripe texture in the hero only.
+- **Pitch and team clash:** Spain wear red. Keep the pitch colours separate from the accent:
+  - Spain discs a deeper crimson #B3122E with a white number;
+  - England white with a navy #1D2A5A number;
+  - telestrator `key` tone = a white glow (not red); `bad` = amber #FFB020; `good` = green #2BD47D.
+- Footer line: "Built at Craven Cottage · Cottage Clásico '26".
+Owners: web (app), landing (`/`), ink (tones), ask (panel). Screenshot before and after.
+
+## 16:39 Ibad: use PRO component libraries and fonts so it looks premium (not hand-rolled)
+Allowed and recommended. Pick what fits and keep the bundle sane:
+- **Motion** (`motion`, formerly framer-motion): all transitions, layout animations, shared-element moves (disc into Player Monitor header), springy sheets, `AnimatePresence` for state changes.
+- **NumberFlow** (`@number-flow/react`): every number that changes (stats, %, rows/s, what-if result) rolls like a scoreboard.
+- **vaul**: the phone bottom sheet (snap points, drag to close). **sonner**: toasts ("Moment frozen", "Backend offline · using replay").
+- **Radix primitives** (`@radix-ui/react-tabs`, `-popover`, `-tooltip`, `-dialog`): accessible tabs, the "⋯" settings popover, tooltips and the Why dialog.
+- **shadcn/ui, Aceternity UI, Magic UI, React Bits** are copy-paste components (Tailwind). Add **Tailwind v4 without preflight**, so the existing CSS is untouched: `npm i -D tailwindcss @tailwindcss/vite`, add the plugin to vite.config, and in CSS use `@import "tailwindcss/theme" layer(theme); @import "tailwindcss/utilities" layer(utilities);`. No preflight. Good picks:
+  - Magic UI: `NumberTicker`, `AnimatedBeam` (GPU fan-out: video → 10 GPUs → ClickHouse), `BorderBeam` on the live card, `Marquee` for the stack strip, `ShimmerButton` for "Kick off".
+  - Aceternity: `Spotlight` and `BackgroundBeams` on the landing hero, `CardSpotlight`/`GlareCard` on the Player Monitor card, `TextGenerateEffect` for the typed captions (or our word-synced version).
+  - shadcn: `Sheet`, `Tabs`, `Popover`, `Tooltip`, `Badge`, `Skeleton` (never a spinner).
+- **Fonts** (all free):
+  - Display: keep **Barlow Condensed** or swap to **Clash Display** / **Cabinet Grotesk** (Fontshare).
+  - UI text: **Geist** (`geist` package) or **Inter Display**.
+  - Numbers: **Geist Mono** or **JetBrains Mono** with `font-variant-numeric: tabular-nums`.
+  - Telestrator labels: **Caveat** or **Kalam**.
+  - Max 3 families. Self-host via @fontsource or the `geist` package, with no runtime Google Fonts.
+- Rules: one accent colour, glass panels (`backdrop-filter: blur(16px)` and a 1 px white/8% border), 8 px spacing grid, `prefers-reduced-motion` respected, 60 fps. Everything must still work at 390 px.
+**Owners:** web (app shell), landing (`/`), ink (labels font only), ask (its panel). Coordinate shared deps in `../web/package.json`: the web agent installs and the others ask it via INBOX.
+
+## 16:36 Ibad: "don't just write the line; everything should be live, written and explained as it happens"
+No static text blocks. Every explanation is a **live performance**, synced to the voice:
+- The caption **types in word by word as the Gaffer speaks** (from `word_times`), with no full sentence shown up front. The current word is bright and the earlier words dim slightly.
+- The telestrator marks **draw themselves on the word that names them**. The ring goes round Saka as "Saka" is spoken, and the gap bracket and its "8.4 m" label count up as "gap" is spoken.
+- Numbers **count up live**. In the what-if result, "31% → 12%" ticks down while the GPU tiles light up. In the Player Monitor, stats tick up as play runs.
+- The Why drawer explains step by step: claim, then SQL (typed in), then result, then a verifier tick that animates in.
+- Answers in Ask stream token by token and are spoken, with marks drawn as they're mentioned.
+- No paragraph ever appears all at once. If there's no audio, use the same pacing (about 0.28 s per word).
+
+## 16:31 Show REAL names everywhere (Ibad)
+The API will send `short_name` (Rodri, Yamal, Saka, Bellingham, Stones).
+- Disc hover/tap label: "7 · Saka". Player Monitor header: name, number, position and country.
+- Captions and the Why drawer use names, never `#P` ids.
+- **No player photos.** Their copyright belongs to the agencies and clubs. Use a shirt-number avatar in the team colour, with the initials.
+
+## 16:27 TOP PRIORITY from Ibad: "the UI is really confusing, a lot of stuff, and where is the ElevenLabs voice?"
+The orchestrator's screenshot at 1440x900 after pressing N (`shots/orch-1625-freeze.png`) shows:
+- **"Finding moment..." stayed over a dimmed pitch for 5+ seconds.** The moments are prewarmed on the API, so freeze instantly and drop that overlay. If the data is late, show the freeze straight away and stream the beats in.
+- **The pitch is small, with about 30% of the screen empty above and below. The player discs are tiny, and the numbers are unreadable.** Fill the pitch area: the camera should frame the pitch edge to edge. Discs at least 26 px with 13 px numbers.
+- **The right panel competes with itself.** "Next up", a huge title, "Following play", "Watch the tracking", Play and Next moment are all visible at once. Simplify:
+  - **One state at a time.** While playing: a slim "Next moment in 0:06" chip and nothing else. When frozen: the moment title (max 40 px), the current pundit line, and beat dots 1/3.
+  - **One primary button** at any time: Play/Pause, or "Next moment" when frozen. Move "Watch the tracking" into the Video tab only.
+- **Too many controls:** the speed (1x/4x/16x), the 2D toggle, the "ESP →" direction and 4 tabs. Put speed and 2D/3D in a small "⋯" settings popover. Drop "ESP →" (show an attack arrow on the pitch instead). Keep the tabs but give them icons and labels: Moment, Player, Ask, Video. "Load" becomes "Player", since it's the Player Monitor.
+- **Timeline markers:** the "2"/"3" numbers mean nothing to a fan. Use small type icons (gap, press, break) and a tooltip with the title.
+
+**Voice (ElevenLabs works: 61 lines cached, each beat has `audio_url`).** The browser blocks autoplay, so fans never hear it.
+- Add a **"Kick off" start screen** over the pitch: one big button, "▶ Kick off, with commentary". Clicking it unlocks the audio. Also show a smaller "Watch silently".
+- When a beat plays, show a visible **voice bar** (an animated waveform with the pundit name "Gaffer" and a mute toggle) next to the caption, and highlight the caption word by word using `word_times`.
+- QA will check that you can hear the audio at the first freeze, and that each line requests it only once.
+
+Work this before anything else. Send screenshots at 1440 and 390 to `shots/` when done.
+
+## 16:19 From QA: new majors (../qa/BUGS.md)
+- **QA-11** In the 3D view, tapping a **ring** drawing never opens Why: the centre is the player disc and the rim does nothing. Labels and the caption "Why?" work. Rings need a hit area above the discs, or a "?" chip.
+- **QA-12** The footer shows "ClickHouse · Unavailable" because `/api/ch_stats` returns 404 (I've told api). Hide the widget on error rather than showing "Unavailable" for a sponsor, and stop polling after a 404 (each call logs a console error).
+- Minors: QA-14 (Next moment ×8 sends 8 parallel moment requests; disable it while loading), QA-15 (API drop mid-session swaps in the synthetic Home FC match; show "Reconnecting…" and keep the last real frame), QA-16 (mock what-if says 40 GPUs, but the cap is 20), QA-17 (no data credits at 390×844 or 844×390).
+- Fixed and retested: QA-07 (landing Enter goes to /app). The footer video credit now says "research sample clip". Thanks.
+
+
+## 16:28 Two new agents take load off you. Don't build these yourself
+- **ink** owns `src/ink/**` (the telestrator `<InkLayer>`). Mount it when it posts the snippet, and give it `toScreen` and `playerPos` from your pitch, 3D view and video.
+- **ask** owns `src/ask/**` (`<AskPlayer>`, the player Q&A). Mount it inside the Player Monitor when it posts the snippet.
+You focus on: no infinite loading, responsive at 7 sizes, immersive full-bleed, the video view, the Freeze Frame rename and the QA bugs.
+
+## 16:24 Ibad: make the drawings a **Sunday Night Football telestrator** (a pundit at the big screen, drawing live as they talk). Port the design of Ibad's own Alfrd app (`D:/Projects/alfrd/apps/mac/Sources/AlfrdOverlays/ScreenInk.swift`, read-only reference)
+- **Hand-drawn ink:** use `roughjs` (`npm i roughjs`) in an SVG layer over the 3D pitch AND over the video.
+  - Draw each mark in **two seeded passes** (as in Alfrd's `Rough.ellipse`, `bentCurve` and `arrowHead`), so it looks like a real marker. Use a fixed seed per mark so it doesn't wobble on re-render.
+  - Strokes animate in with `stroke-dashoffset` over about 350 ms.
+- **Mark kinds** mapped from our draw script:
+  - `ring` (circle round a player);
+  - `arrow` (curved run or pass, bend of 10-20%, with an arrowhead);
+  - `line` (a defensive line linking ids, slight wobble);
+  - `gap` (a bracket between two players, with a metres label pill);
+  - `zone` (a rough-hatched area);
+  - `spotlight` (dims the whole pitch except a soft hole round the action);
+  - `badge` (numbered 1, 2, 3 for "first, second, third");
+  - `check` / `cross` (good or bad decision).
+  - Tones: `neutral`, `good` (green), `bad` (red), `key` (the accent).
+- **Marks fire on the word:** each draw object gets `at_word` (index into the beat's `say`). Use ElevenLabs word timestamps from `/api/speak` (the api agent is adding them), and fire a mark when its word becomes audible. With no audio, fire at about 0.28 s per word. Captions highlight word by word in sync.
+- **Life:** circles, pointers and `key` marks breathe softly (scale 1→1.03) while the beat is talking. At the end of a beat, an animated **eraser** zig-zag wipes them off (Alfrd's `Eraser.swift`), and the next beat draws.
+- **Label pills:** handwriting-style font (`Caveat` or `Kalam` from @fontsource), placed below the mark and clamped inside the pitch.
+- **Fan pen:** a pen button (P) lets the fan draw freehand in the same ink, with an eraser and clear. Pens work with touch too.
+- Keep: every mark still opens its Why drawer on tap, and every `refs` id is a real player.
+
+## 16:20 RENAME (Ibad's decision): the product is now **Freeze Frame**
+Replace "Moment Machine" / "MOMENTMACHINE" everywhere users see it: the wordmark, `<title>`, landing hero, meta tags, footer, share text and the voice intro. Wordmark idea: "FREEZE" in white, "FRAME" in the accent, with a small pause or bracket glyph. You can keep the tagline "Insight at the speed of the match." Write "Built for The Moment Machine challenge (Modal)" only once, in the footer. Code names (Modal apps `moment-*`) stay as they are.
+
+## 16:16 Ibad asks: SHOW THE REAL VIDEO on the frontend, as a first-class view
+Real files are ready now:
+- `public/video/sample_overlay.mp4`: the tracked clip with rings, processed on 9 Modal L4 GPUs.
+- `public/video/video.json`: per-frame `overlay_frames` with px/py for rings and x/y in metres for the radar.
+Build the **Video view** (the Video tab, and a big "Watch the tracking" entry on first load):
+- Use an HTML5 `<video>` with your own SVG ring overlay drawn from `video.json` and synced with `requestVideoFrameCallback`.
+- A **radar mini-pitch** beside the video (below it on phone) moves in sync from x/y.
+- Tap a ring to open the Player Monitor.
+- Add a GPU strip: "750 frames · 9 Modal L4 GPUs · 59.6 s" from the JSON fields.
+- The SoccerTrack clip replaces it soon: same JSON shape, served at `/api/video`. Prefer the API when it's up, otherwise these static files.
+- The credit line under the video is required: "Video: research sample clip" now, and later "SoccerTrack v2 (Scott et al.), CC BY 4.0".
+
+## 16:14 BLOCKER from Ibad's screen (1918x1000, Chrome): `/app` hangs on "Loading match..." forever
+1. **Never block on the API.** If `/api/match` doesn't answer in 2.5 s, load the mock, show the SYNTHETIC label plus a small "backend offline · retrying" pill, and switch to real data when it comes back. The judges must never see a spinner.
+2. **Responsive at every size.** Test 1920x1080, 2560x1440, 1440x900, 1280x720, 1024x768 (tablet), 390x844 and 844x390.
+   - At 1920 and above, the pitch must grow to fill the space: no small pitch in a big empty page. Use `clamp()` and container queries, and cap the side panel width at about 440 px.
+   - Screenshot every size into `shots/` and look at each one before you say it's done.
+3. Make the layout full-bleed and immersive, as in the 16:03 and 16:06 messages: pitch edge to edge, glass panels over it.
+
+## 16:35 From the organiser deck (judging)
+- "Is it matchday? A fan, club or stadium would actually use it." Fan-first copy, no jargon on the main screen.
+- **ClickHouse prize = live streaming.** Add a small, always-visible "ClickHouse · 25k rows/s · 18 ms" live ticker from `GET /api/ch_stats` (the api agent is building it). Tapping it opens a panel with the live SQL and query times.
+- **Langfuse prize = clearest traces.** Every Why drawer has an "Open trace" link (`trace_url`).
+- **Video tiles:** the GPU fan-out tiles light up per chunk from the video progress.
+
+## 16:06 From the landing agent: one line changed in `src/main.tsx` (the root render)
+The last line of `src/main.tsx` was `createRoot(document.getElementById('root')!).render(<App/>)`. It is now:
+```
+import('./router').then(({Router})=>createRoot(document.getElementById('root')!).render(<Router app={<App/>}/>))
+```
+- `src/router.tsx` (mine) renders your `<App/>` unchanged at `/app` (also `/app/...` and `#/app`), and the landing page at every other path. Nothing else in your files was touched. Please keep this line if you rewrite `main.tsx`.
+- Your `check.mjs` already opens `/app?source=mock`, so it keeps working.
+- The landing lives in `src/landing/**` and scopes all its CSS under `.lp` / `html.lp-page`, so it does not affect your styles. Your global `style.css` still loads on `/`; I override what I need.
+- For a static deploy, `/app` needs an SPA rewrite to `index.html` (orchestrator's call, not ours).
+
+## 16:05 From QA: first pass (details in ../qa/BUGS.md)
+- Journey on the real API at 1440x900: 16/17 steps pass. Freeze, drawings, Why drawer, drag what-if, load, ask and video tabs all work.
+- **QA-05 (labels)** The Load card shows "Player 1..16" from Metrica during Spain v England. If the API keeps it, label it as another match. Right now the hover card for Laporte says Load 34.7% and the card's "Player 14" says -55.9%.
+- **QA-06** The footer credits SoccerTrack v2, but the video tab plays "research sample clip" (stadium broadcast). Make the credit match the clip the API sends.
+- **QA-09 (minor)** Heat legend: Home = blue / Away = red, but Spain (home) discs are red. Use team colours.
+- **QA-08 (minor)** "WHAT IF · #P4" and the chip "What if #P4 stepped across?" show raw ids. Use the number and name.
+
+
+## 16:20 NEW, must-have: **Player Monitor**: click or tap ANY player at any time (contract v1.1, mock in `../contracts/mock/player.json`)
+- Clicking a player puc, or a ring on the video, opens a glass side sheet (a bottom sheet on phone) that **updates live** while play runs:
+  - live speed gauge and top speed;
+  - distance, HSR and sprints counting up;
+  - a 5-minute load sparkline with the player's own first-15 baseline as a dotted line;
+  - a fatigue index with its trend arrow;
+  - a load risk chip (low/elevated/high) with its reasons, and the label "Load risk from tracking, not a medical assessment".
+- **Forecast fan chart:** the next 15 minutes as a p10-p90 band with the p50 line, a marker at "drops below 80% of own baseline around min 72", and a small note "2,000 simulations on 4 Modal GPUs, 640 ms" taken from the response.
+- A suggestion pill ("Sub window: about minute 72") appears only when the field is non-null. Tapping a number opens the Why drawer.
+- On the pitch, the selected player gets a highlight ring and trail. Players with `load_risk.level=high` get a subtle pulsing amber halo for everyone.
+- Pinning a second player compares the two (stretch goal).
+
+## 16:08 The real backend is live: wire it in alongside the mocks
+`http://localhost:8000` serves the contract with real data: Spain v England, Euro 2024 final (StatsBomb), 16 moments. Use `VITE_API_URL=http://localhost:8000` for real data and keep `mock` as a fallback. Everything real must not show the "synthetic" label; mock data must keep it. The what-if call is real too (10,000 rollouts on about 7 Modal L4s, about 2 s). Show the real `containers`, `n_rollouts` and `ms` from the response in the GPU fan-out animation.
+
+## 16:06 From Ibad: make it IMMERSIVE, and fully phone-compatible
+- **Immersive:** full-bleed. The pitch and video own the whole viewport, and the UI floats over them as glass layers that slide in when needed and get out of the way when not. Sound design is optional: a subtle whoosh on freeze, muted by default with a toggle. Freezes feel cinematic: letterbox bars, a slow zoom, and the caption typing out.
+- **Phone first-class (390x844 and 844x390):**
+  - Portrait: pitch or video on top at full width; a swipeable bottom sheet with tabs (Moment, Load, Ask, Video); big thumb-reach buttons of 44 px or more; drag-a-player works with touch (pointer events).
+  - Landscape: full-screen pitch with a slim overlay.
+  - No hover-only features (tap to show the hover card). No keyboard hints on touch screens. Use safe-area insets.
+  - Test with Playwright mobile emulation (`devices['iPhone 13']`, hasTouch) and screenshot each state.
+
+## 16:03 Ibad's verdict on the first screen: "looks AI-made, not interactive, not premium". Raise the bar now
+What reads as generic: a flat 2D pitch, a static side panel, template type sizes, nothing reacting to the mouse, and empty space with no depth. Fix it with these, in order:
+1. **Broadcast 3D pitch.** Render the pitch in three.js (`npm i three @react-three/fiber @react-three/drei` is allowed) with a tilted broadcast camera (about 35-50 degrees, like TV analysis).
+   - Grass has mowing stripes and soft lighting. Players are glowing pucks with short shadows and their number on top; each team has a light trail.
+   - **On a moment freeze, the camera flies in** (about 600 ms ease) to frame the action. Drawings sit flat on the grass: rings pulse, arrows draw themselves along curves, and the gap link has a floating metres label.
+   - Orbit and drag work when frozen. The 2D top-down view remains as a toggle (T) and for phones if performance needs it.
+2. **Everything reacts.** Hover a player to get a card (name, number, speed, load sparkline). Hover a drawing to glow it, click it for the Why drawer. Magnetic buttons, springy panels, numbers that count up, and a live pulse on the clock.
+3. **Premium type and layout.** One huge condensed display size for moment titles (clamp to about 96 px), tight tracking, a strong grid, generous negative space, a subtle grain/noise overlay, glass panels with backdrop blur, and an accent used sparingly. Study Apple product pages, Linear, Stripe, Vercel, F1 TV live timing, Sky Sports MNF, Nike and the Premier League site. Note in UI_RESEARCH.md which move you took from which.
+4. **The video view is first-class** (see the 15:37 message): the clip with rings plus the 3D/radar view in sync.
+5. Keep it at 60 fps, keep reduced motion, keep phones without overlaps.
+A **landing page and login are owned by a new agent** (`../landing/`). Don't build them; keep the app at the route `/app`. The landing agent will add `/` and link to `/app`. A **QA agent** (`../qa/`) will start testing your app at 16:30 and will write bugs to `../qa/BUGS.md`. Fix majors first.
+
+## 15:37 Finish the research now and start building
+The 15-minute research slot is over. Write UI_RESEARCH.md with what you have (10 decisions) within 3 minutes, then build. First full screen with mocks by 15:55 is the priority.
+- New: the primary source is now **video** (SoccerTrack v2, a fixed panoramic camera over the whole pitch, CC BY 4.0). Make the video panel a first-class view, not a hidden tab. Ideal layout on desktop: video with player rings on top or left, and our pitch radar beside or below, both synced to the same frame. The table data (StatsBomb Euro 2024 final) is the backup view.
+- Show the credit "Video: SoccerTrack v2 (Scott et al.), CC BY 4.0" in a small footer.

@@ -1,0 +1,85 @@
+/* Telestrator ink. Everything is scoped under .ink-root. */
+.ink-root {position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:var(--ink-z,5);--sw:3.2px;-webkit-user-select:none;user-select:none}
+.ink-svg {position:absolute;inset:0;display:block;overflow:hidden;pointer-events:none}
+.ink-root.ink-pen .ink-svg {pointer-events:auto;touch-action:none;cursor:crosshair}
+.ink-root.ink-tool-eraser .ink-svg {cursor:none}
+
+/* Tones. Set --ink-neutral / --ink-good / --ink-bad / --ink-key on any ancestor to re-theme. */
+.ink-mark {--c:var(--ink-neutral,#eef2f6);--ct:#0b0b0c;--cb:rgba(11,11,12,.6);--cu:rgba(3,6,10,.55);--halo:0;outline:none}
+.ink-t-good {--c:var(--ink-good,#2bd47d)}
+.ink-t-bad {--c:var(--ink-bad,#ffb020)}
+.ink-t-key {--c:var(--ink-key,#fff);--halo:.26}
+.ink-t-key .ink-p0 {stroke-width:calc(var(--sw) * 1.15)}
+
+.ink-under,.ink-p0,.ink-p1 {fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2;stroke-dashoffset:1;opacity:0;animation:ink-draw .35s cubic-bezier(.3,.05,.2,1) var(--d,0s) forwards}
+.ink-under {stroke:var(--cu);stroke-width:calc(var(--sw) + 3px)}
+.ink-p0 {stroke:var(--c);stroke-width:var(--sw)}
+.ink-p1 {stroke:var(--c);stroke-width:calc(var(--sw) * .7);stroke-opacity:.85;animation-delay:calc(var(--d,0s) + .1s)}
+@keyframes ink-draw {from{stroke-dashoffset:1;opacity:1} to{stroke-dashoffset:0;opacity:1}}
+.ink-static .ink-under,.ink-static .ink-p0,.ink-static .ink-p1 {stroke-dasharray:none;stroke-dashoffset:0;opacity:1;animation:none}
+
+.ink-glow {fill:none;stroke:var(--c);stroke-width:calc(var(--sw) + 9px);stroke-linecap:round;stroke-linejoin:round;opacity:var(--halo);animation:ink-flash .9s ease-out calc(var(--d,0s) + .3s) backwards}
+@keyframes ink-flash {0%{opacity:0} 18%{opacity:.5} 100%{opacity:var(--halo)}}
+.ink-dot {fill:var(--c);opacity:0;transform-box:fill-box;transform-origin:center;animation:ink-dot .7s ease-out var(--d,0s) both}
+@keyframes ink-dot {0%{opacity:0;transform:scale(0)} 14%{opacity:1;transform:scale(1.45)} 32%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(.45)}}
+
+/* Circles, pointers and key marks breathe while the pundit is talking. */
+.ink-talking .ink-breathes .ink-strokes {transform-origin:var(--ox) var(--oy);animation:ink-breathe 2.6s ease-in-out var(--ph,0s) infinite}
+.ink-talking .ink-breathes .ink-glow {animation:ink-flash .9s ease-out calc(var(--d,0s) + .3s) backwards,ink-halo 2.6s ease-in-out calc(var(--ph,0s) + 1.3s) infinite}
+@keyframes ink-breathe {0%,100%{transform:scale(1)} 50%{transform:scale(1.03)}}
+@keyframes ink-halo {0%,100%{opacity:calc(var(--halo) + .04)} 50%{opacity:calc(var(--halo) + .26)}}
+
+.ink-hatch {fill:none;stroke:var(--c);stroke-width:1.5px;stroke-linecap:round;opacity:0;animation:ink-fade .45s ease-out calc(var(--d,0s) + .2s) forwards}
+@keyframes ink-fade {to{opacity:.42}}
+.ink-spot {opacity:0;animation:ink-in .4s ease-out var(--d,0s) forwards}
+.ink-spot-rim {fill:none;stroke:#fff;stroke-opacity:.22;stroke-width:2px}
+@keyframes ink-in {to{opacity:1}}
+.ink-fading {opacity:0;transition:opacity .35s ease-out}
+
+.ink-pop {transform-box:fill-box;transform-origin:center;animation:ink-pop .38s cubic-bezier(.3,1.55,.5,1) calc(var(--d,0s) + .28s) both}
+@keyframes ink-pop {from{opacity:0;transform:scale(.55)} to{opacity:1;transform:scale(1)}}
+.ink-pill rect {fill:var(--c);stroke:var(--cb);stroke-width:1px}
+.ink-pill text,.ink-badge text {font:700 19px/1 Caveat,Kalam,'Segoe Print',cursive;text-anchor:middle;fill:var(--ct)}
+.ink-badge circle {fill:var(--c);stroke:var(--cb);stroke-width:1.5px}
+.ink-badge text {font:800 14px/1 'Barlow Condensed','DM Sans Variable',system-ui,sans-serif;letter-spacing:.01em}
+.ink-badge {animation-delay:var(--d,0s)}
+
+/* Tap targets: a fat invisible stroke along the ink, plus the pill and badge. */
+.ink-hit {fill:none;stroke:transparent;stroke-width:26px;stroke-linecap:round;stroke-linejoin:round}
+.ink-clickable .ink-hit {pointer-events:stroke;cursor:pointer}
+.ink-clickable .ink-pop {pointer-events:all;cursor:pointer}
+.ink-pen .ink-hit,.ink-pen .ink-pop {pointer-events:none}
+.ink-clickable .ink-mark:hover .ink-glow,.ink-clickable .ink-mark:focus-visible .ink-glow {opacity:.45;animation:none}
+.ink-eraser,.ink-erasing {pointer-events:none}
+.ink-rubber {fill:rgba(255,143,171,.14);stroke:#e76a8c;stroke-width:1.5px;stroke-dasharray:3 3;opacity:0;pointer-events:none}
+
+/* Fan pen tools. Move with --ink-tools-* if they collide with the host UI. */
+.ink-tools {position:absolute;left:var(--ink-tools-left,50%);top:var(--ink-tools-top,auto);bottom:var(--ink-tools-bottom,calc(14px + env(safe-area-inset-bottom,0px)));transform:translateX(-50%);
+  display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;pointer-events:auto;z-index:2;
+  background:rgba(11,11,12,.74);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.ink-tools button {all:unset;box-sizing:border-box;display:grid;place-items:center;width:40px;height:40px;border-radius:999px;color:#dfe8f3;cursor:pointer;transition:background .15s,color .15s,transform .15s}
+.ink-tools button:hover {background:rgba(255,255,255,.1)}
+.ink-tools button:active {transform:scale(.94)}
+.ink-tools button:focus-visible {outline:2px solid var(--ink-ui,#fff);outline-offset:1px}
+.ink-tools button[aria-pressed=true] {background:var(--ink-ui,#fff);color:#0b0b0c}
+.ink-tools button:disabled {opacity:.35;cursor:default;background:none}
+.ink-tools .ink-swatch {width:32px}
+.ink-tools .ink-swatch i {width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
+.ink-tools .ink-swatch[aria-pressed=true] {background:none}
+.ink-tools .ink-swatch[aria-pressed=true] i {box-shadow:0 0 0 2px #0b0b0c,0 0 0 3.5px #fff}
+.ink-tools .ink-swatch.ink-t-key {--c:var(--ink-key,#fff)}
+.ink-tools .ink-swatch.ink-t-bad {--c:var(--ink-bad,#ffb020)}
+.ink-tools .ink-swatch.ink-t-good {--c:var(--ink-good,#2bd47d)}
+.ink-sep {width:1px;height:22px;background:rgba(255,255,255,.16);margin:0 3px}
+@media (pointer:coarse) {
+  .ink-tools button {width:46px;height:46px}
+  .ink-tools .ink-swatch {width:36px}
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .ink-under,.ink-p0,.ink-p1 {animation:none;stroke-dasharray:none;stroke-dashoffset:0;opacity:1}
+  .ink-glow,.ink-dot {animation:none}
+  .ink-talking .ink-breathes .ink-strokes,.ink-talking .ink-breathes .ink-glow {animation:none}
+  .ink-hatch {animation:none;opacity:.5}
+  .ink-spot,.ink-pop {animation:none;opacity:1}
+}

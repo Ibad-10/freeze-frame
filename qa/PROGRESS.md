@@ -1,0 +1,10 @@
+# Progress
+- 15:55 read rules, brief, features, contract, other agents' progress; app on :5173 (IPv6 only), API :8000 down -> app on mock fallback; setting up Playwright in qa/
+- 16:05 wrote lib.mjs + journey.mjs (17-step journey, request counts, fps, layout audit); first pass at 1440x900 real API 16/17; BUGS.md QA-01..10; posted majors to api/web/landing INBOX
+- 16:19 robust.mjs (API down/slow/dies, hammer, resize, reduced motion, audio count) + 3 more viewports + probe.mjs; BUGS QA-11..19; QA-07 fixed; posted to api/web INBOX
+- 16:29 landing.mjs pass (3 minors), audio count OK (1 req/line), retest: QA-03 fixed, QA-05 api fixed; NEW blocker QA-23 (whatif serving mock: /forecast URL), QA-24 (ask says GK open); posted api+landing
+
+## Handover
+- Bugs: `BUGS.md` (summary at top; IDs QA-01..; status column). Screenshots: `shots/`. Raw results: `results/*.json|txt`.
+- Scripts (Playwright 1.66, one headless browser, GPU args): `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock]` full judge journey; `node robust.mjs [apiDown|apiDiesMidSession|apiSlow|hammer|resize|reducedMotion|audioCount]`; `node landing.mjs [viewport...]`; `node probe.mjs` targeted ring-click / speed / small-drag probes; `node post.mjs <INBOX> <msgfile>` posts a message at the top of an INBOX.
+- Notes: the app falls back to mock data when :8000 is down (the API restarts often), so check `syntheticLabel` in the output before trusting a run as "real".

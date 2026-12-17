@@ -1,0 +1,38 @@
+.inkd {position:fixed;inset:0;background:#0b0b0c;color:#fff;font:500 15px/1.4 'DM Sans Variable','DM Sans',system-ui,sans-serif;overflow:hidden}
+.inkd-stage {position:absolute;inset:0}
+.inkd-pitch,.inkd-players {position:absolute;inset:0;width:100%;height:100%;display:block}
+.inkd-players text {font:800 12px/1 'Barlow Condensed',sans-serif;text-anchor:middle}
+.inkd-top {position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 20px 0;pointer-events:none;z-index:8}
+.inkd-top strong {font:800 italic 26px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em}
+.inkd-top em {color:#cc0000}
+.inkd-tag {font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.28);color:#c9d6e6}
+.inkd-fps {margin-left:auto;font:600 12px/1 ui-monospace,Consolas,monospace;color:#9db0c6}
+.inkd-bottom {position:absolute;left:0;right:0;bottom:0;padding:0 20px calc(14px + env(safe-area-inset-bottom,0px));z-index:8;pointer-events:none;
+  background:linear-gradient(to top,rgba(11,11,12,.92) 55%,rgba(11,11,12,0))}
+.inkd-say {margin:0 auto 12px;max-width:980px;text-align:center;font:800 italic clamp(20px,2.6vw,34px)/1.15 'Barlow Condensed',sans-serif;letter-spacing:.01em;text-wrap:balance}
+.inkd-say span {opacity:0;transition:opacity .14s}
+.inkd-say .said {opacity:.62}
+.inkd-say .now {opacity:1}
+.inkd-bar {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;pointer-events:auto}
+.inkd-bar button {all:unset;box-sizing:border-box;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);cursor:pointer;font-weight:600;transition:background .15s,transform .15s}
+.inkd-bar button:hover {background:rgba(255,255,255,.14)}
+.inkd-bar button:active {transform:scale(.97)}
+.inkd-bar button:focus-visible {outline:2px solid #fff;outline-offset:2px}
+.inkd-bar button[aria-pressed=true] {background:#fff;color:#0b0b0c;border-color:transparent}
+.inkd-bar kbd {font:600 11px/1 ui-monospace,Consolas,monospace;padding:3px 5px;border-radius:5px;background:rgba(127,127,127,.25)}
+.inkd-picked {flex-basis:100%;text-align:center;font-size:13px;color:#a7a9ac;min-height:18px}
+.inkd .ink-root {--ink-tools-bottom:auto;--ink-tools-top:calc(60px + env(safe-area-inset-top,0px))}
+@media (pointer:coarse) {.inkd-bar kbd {display:none}}
+@media (max-width:600px) {
+  .inkd-top {padding-left:12px;padding-right:12px}
+  .inkd-top strong {font-size:21px}
+  .inkd-bottom {padding-left:10px;padding-right:10px}
+  .inkd-bar {gap:6px}
+  .inkd-bar button {padding:0 12px;font-size:14px}
+}
+.inkd-film {position:absolute;overflow:hidden}
+.inkd-film video {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.inkd-film small {position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:#a7a9ac;white-space:nowrap;z-index:6;text-shadow:0 1px 2px #000}
+.inkd-link {box-sizing:border-box;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid rgba(255,255,255,.2);color:#fff;text-decoration:none;font-weight:600}
+.inkd-link:hover {background:rgba(255,255,255,.14)}
+.inkd-link:focus-visible {outline:2px solid #fff;outline-offset:2px}

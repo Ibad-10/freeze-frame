@@ -1,0 +1,8 @@
+PASS 01 landing (7885 ms) status 200 enterButton=true fps=31.8
+PASS 02 enter app (10908 ms) kickoffGate=true url=/app players=22 canvas=1
+PASS 03 live match plays (7427 ms) clock 22:29 -> 22:32; fps 55 worst 100 ms jank 3; syntheticLabel=false
+FAIL 04 freeze at a moment (N / Next moment) (4342 ms) page.evaluate: Execution context was destroyed, most likely because of a navigation.
+FAIL 05 beats and drawings (9071 ms) no drawings on pitch; beats=0
+FAIL 06 tap a drawing -> Why drawer (1059 ms) no visible drawing to tap
+FAIL 07 caption Why? button -> drawer (1457 ms) no Why? button
+PASS 08 Escape closes drawer (1546 ms) 

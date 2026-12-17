@@ -1,0 +1,6 @@
+{
+  "framework": "vite",
+  "buildCommand": "npx vite build",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/((?!assets/|mock/).*)", "destination": "/index.html" }]
+}

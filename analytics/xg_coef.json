@@ -1,0 +1,60 @@
+{
+ "model": "logistic regression, logit = intercept + sum(coef * feature)",
+ "data": "StatsBomb open data, open-play shots",
+ "train": [
+  "FIFA World Cup 2018",
+  "UEFA Euro 2020",
+  "UEFA Euro 2024"
+ ],
+ "test": [
+  "FIFA World Cup 2022"
+ ],
+ "n_train": 4006,
+ "n_test": 1382,
+ "goal_rate_test": 0.1085,
+ "features": {
+  "distance_m": "metres to goal centre",
+  "angle_rad": "goal-mouth angle, goal 7.32 m wide",
+  "is_head": "1 if header",
+  "is_other_body": "1 if other body part (not foot, not head)"
+ },
+ "intercept": -1.74909,
+ "coef": {
+  "distance_m": -0.09067,
+  "angle_rad": 1.55577,
+  "is_head": -1.09946,
+  "is_other_body": -1.46463
+ },
+ "test_scores": {
+  "ours": {
+   "auc": 0.7843,
+   "brier": 0.0845,
+   "log_loss": 0.2918,
+   "mean_pred": 0.0892
+  },
+  "statsbomb_xg": {
+   "auc": 0.8171,
+   "brier": 0.0774,
+   "log_loss": 0.2696,
+   "mean_pred": 0.0983
+  },
+  "old_illustrative_pc_core": {
+   "auc": 0.7566,
+   "brier": 0.088,
+   "log_loss": 0.3046,
+   "mean_pred": 0.0872
+  }
+ },
+ "corr_with_statsbomb_xg_test": 0.8032,
+ "all_data_fit": {
+  "n": 5388,
+  "intercept": -1.53436,
+  "coef": {
+   "distance_m": -0.10128,
+   "angle_rad": 1.55834,
+   "is_head": -1.19603,
+   "is_other_body": -1.51495
+  }
+ },
+ "note": "Use all_data_fit in the app. For real StatsBomb shots show shot_statsbomb_xg directly."
+}

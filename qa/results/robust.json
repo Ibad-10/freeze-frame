@@ -1,0 +1,518 @@
+{
+  "apiDown": {
+    "steps": [
+      {
+        "id": "01",
+        "label": "load with API down",
+        "ok": true,
+        "ms": 7780,
+        "note": "synthetic=true offline=true text=\"MOMENT MACHINE HOM 0 : 0 AWY 10:27 1× 4× 16× REPLAY · LIVE PIPELINE SYNTHETIC OFFLINE · RETRY HOM 2D 1 2 3 4 5 6 7 8 9 10 11 1 2 3 4 5 6 7 8 9 10 11 Home FC vs \"",
+        "shot": "shots/robust-apidown-01-load-with-api-down.png"
+      }
+    ],
+    "log": {
+      "console": [
+        "[error] Failed to load resource: net::ERR_CONNECTION_REFUSED"
+      ],
+      "pageerrors": [],
+      "failed": [
+        "GET http://localhost:5173/node_modules/.vite/deps/lucide-react.js?v=467922b7 net::ERR_ABORTED",
+        "GET http://localhost:5173/node_modules/.vite/deps/lucide-react.js?v=467922b7 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/match net::ERR_CONNECTION_REFUSED"
+      ],
+      "bad": [],
+      "counts": {
+        "/api/match": 1,
+        "/mock/match.json": 1,
+        "/mock/frames.json": 1,
+        "/mock/load.json": 1,
+        "/mock/video.json": 1
+      },
+      "requests": [
+        "2.3s GET /api/match",
+        "2.3s GET /mock/match.json",
+        "2.3s GET /mock/frames.json",
+        "2.5s GET /mock/load.json",
+        "2.5s GET /mock/video.json"
+      ],
+      "slow": []
+    }
+  },
+  "apiDiesMidSession": {
+    "steps": [
+      {
+        "id": "01",
+        "label": "load normally",
+        "ok": true,
+        "ms": 4454,
+        "note": "synthetic=false",
+        "shot": "shots/robust-dies-01-load-normally.png"
+      },
+      {
+        "id": "02",
+        "label": "N with API dead",
+        "ok": true,
+        "ms": 7109,
+        "note": "error-ui=true clock=10:24",
+        "shot": "shots/robust-dies-02-n-with-api-dead.png"
+      },
+      {
+        "id": "03",
+        "label": "drag with API dead",
+        "ok": true,
+        "ms": 6769,
+        "note": "error-ui=true",
+        "shot": "shots/robust-dies-03-drag-with-api-dead.png"
+      },
+      {
+        "id": "04",
+        "label": "recover after API back (click Retry if shown)",
+        "ok": true,
+        "ms": 8941,
+        "note": "retry=0 clock 13:52->13:53",
+        "shot": "shots/robust-dies-04-recover-after-api-back-click-retry-if-shown-.png"
+      }
+    ],
+    "log": {
+      "console": [
+        "[error] Failed to load resource: net::ERR_CONNECTION_REFUSED",
+        "[error] Failed to load resource: net::ERR_CONNECTION_REFUSED"
+      ],
+      "pageerrors": [],
+      "failed": [
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/moment/m_counter_press_8339 net::ERR_CONNECTION_REFUSED",
+        "GET http://localhost:8000/api/match net::ERR_CONNECTION_REFUSED",
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED"
+      ],
+      "bad": [],
+      "counts": {
+        "/api/match": 3,
+        "/api/load": 2,
+        "/api/video": 2,
+        "/api/stream": 2,
+        "/api/moment/:id": 1,
+        "/mock/match.json": 1,
+        "/mock/frames.json": 1,
+        "/mock/load.json": 1,
+        "/mock/video.json": 1,
+        "/mock/moment.json": 1
+      },
+      "requests": [
+        "9.6s GET /api/match",
+        "9.7s GET /api/load",
+        "9.7s GET /api/video",
+        "9.7s GET /api/stream?from=826.9&speed=1",
+        "13.8s GET /api/moment/m_counter_press_8339",
+        "18.1s GET /api/match",
+        "18.1s GET /mock/match.json",
+        "18.1s GET /mock/frames.json",
+        "18.2s GET /mock/load.json",
+        "18.2s GET /mock/video.json",
+        "25.5s GET /mock/moment.json",
+        "28.0s GET /api/match",
+        "28.0s GET /api/load",
+        "28.0s GET /api/video",
+        "28.0s GET /api/stream?from=826.9&speed=1"
+      ],
+      "slow": []
+    }
+  },
+  "apiSlow": {
+    "steps": [
+      {
+        "id": "01",
+        "label": "load",
+        "ok": true,
+        "ms": 3649,
+        "note": "",
+        "shot": "shots/robust-slow-01-load.png"
+      },
+      {
+        "id": "02",
+        "label": "N with 6 s moment delay: loading feedback?",
+        "ok": true,
+        "ms": 2228,
+        "note": "feedback=true",
+        "shot": "shots/robust-slow-02-n-with-6-s-moment-delay-loading-feedback-.png"
+      },
+      {
+        "id": "03",
+        "label": "N again during load (stale result must be ignored)",
+        "ok": true,
+        "ms": 14814,
+        "note": "title=\"COUNTER-PRESS: 3 PLAYERS ON THE BALL WITHIN 5 S\" clock=13:49",
+        "shot": "shots/robust-slow-03-n-again-during-load-stale-result-must-be-ignored-.png"
+      },
+      {
+        "id": "04",
+        "label": "drag with 6 s whatif delay: progress shown? then Continue mid-flight",
+        "ok": true,
+        "ms": 12192,
+        "note": "progress=false lateResultShownAfterContinue=false",
+        "shot": "shots/robust-slow-04-drag-with-6-s-whatif-delay-progress-shown-then-continue-mid-flight.png"
+      }
+    ],
+    "log": {
+      "console": [],
+      "pageerrors": [],
+      "failed": [
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED"
+      ],
+      "bad": [],
+      "counts": {
+        "/api/match": 2,
+        "/api/load": 2,
+        "/api/video": 2,
+        "/api/stream": 3,
+        "/api/moment/:id": 3
+      },
+      "requests": [
+        "37.0s GET /api/match",
+        "37.1s GET /api/load",
+        "37.1s GET /api/video",
+        "37.1s GET /api/stream?from=826.9&speed=1",
+        "40.3s GET /api/moment/m_counter_press_8339",
+        "42.6s GET /api/moment/m_counter_press_8339",
+        "43.1s GET /api/moment/m_counter_press_8339",
+        "54.2s GET /api/match",
+        "54.2s GET /api/load",
+        "54.2s GET /api/video",
+        "54.2s GET /api/stream?from=826.9&speed=1",
+        "61.7s GET /api/stream?from=834&speed=1"
+      ],
+      "slow": [
+        "6026 ms GET /api/moment/m_counter_press_8339",
+        "6017 ms GET /api/moment/m_counter_press_8339",
+        "6022 ms GET /api/moment/m_counter_press_8339"
+      ]
+    }
+  },
+  "hammer": {
+    "steps": [
+      {
+        "id": "01",
+        "label": "load",
+        "ok": true,
+        "ms": 3484,
+        "note": "",
+        "shot": "shots/robust-hammer-01-load.png"
+      },
+      {
+        "id": "02",
+        "label": "Next moment x8 fast",
+        "ok": true,
+        "ms": 13460,
+        "note": "moment requests=8 title=\"COUNTER-PRESS: 3 PLAYERS ON THE BALL WITHIN 5 S\" clock=16:55",
+        "shot": "shots/robust-hammer-02-next-moment-x8-fast.png"
+      },
+      {
+        "id": "03",
+        "label": "speed buttons x30 random fast",
+        "ok": true,
+        "ms": 8244,
+        "note": "stream opens=30 pressed=16×,Moment clock 17:16->17:16",
+        "shot": "shots/robust-hammer-03-speed-buttons-x30-random-fast.png"
+      },
+      {
+        "id": "04",
+        "label": "Space x10 fast",
+        "ok": true,
+        "ms": 3638,
+        "note": "label=PAUSE errors=0",
+        "shot": "shots/robust-hammer-04-space-x10-fast.png"
+      },
+      {
+        "id": "05",
+        "label": "drag 5 times quickly",
+        "ok": true,
+        "ms": 13796,
+        "note": "whatif requests=0 panel=\"Moment Load Ask Video MOMENT FREEZE / 13:53 COUNTER-PRESS SWARMS THE CARRIER COUNTER PRESS 01 Morata, Cucurella and Fabián close in on Maino\"",
+        "shot": "shots/robust-hammer-05-drag-5-times-quickly.png"
+      }
+    ],
+    "log": {
+      "console": [
+        "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "pageerrors": [],
+      "failed": [
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.8000000000001&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=4 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=4 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=4 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=4 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=4 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=4 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=4 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=4 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=4 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=4 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1015.9&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1036.7&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1036.7&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1036.7&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1036.7&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=1036.7&speed=16 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED"
+      ],
+      "bad": [
+        "404 GET http://localhost:8000/api/player/%23P1?t=827.5",
+        "404 GET http://localhost:8000/api/player/%23P10?t=828.0",
+        "404 GET http://localhost:8000/api/player/%23P11?t=828.3",
+        "404 GET http://localhost:8000/api/player/%23P16?t=828.6",
+        "404 GET http://localhost:8000/api/player/%23P17?t=828.9"
+      ],
+      "counts": {
+        "/api/match": 2,
+        "/api/load": 2,
+        "/api/video": 2,
+        "/api/stream": 38,
+        "/api/moment/:id": 9,
+        "/api/audio/5c9956be75657dc5c562.mp3": 1,
+        "/api/player/%23P1": 1,
+        "/api/player/%23P10": 1,
+        "/api/player/%23P11": 1,
+        "/api/player/%23P16": 1,
+        "/api/player/%23P17": 1
+      },
+      "requests": [
+        "70.0s GET /api/match",
+        "70.1s GET /api/load",
+        "70.1s GET /api/video",
+        "70.1s GET /api/stream?from=826.9&speed=1",
+        "73.2s GET /api/moment/m_counter_press_8339",
+        "73.4s GET /api/moment/m_counter_press_10157",
+        "73.5s GET /api/moment/m_counter_press_10157",
+        "73.6s GET /api/moment/m_counter_press_10157",
+        "73.6s GET /api/moment/m_counter_press_10157",
+        "73.7s GET /api/moment/m_counter_press_10157",
+        "73.7s GET /api/moment/m_counter_press_10157",
+        "73.8s GET /api/moment/m_counter_press_10157",
+        "86.7s GET /api/stream?from=1015.8000000000001&speed=1",
+        "86.9s GET /api/stream?from=1015.9&speed=1",
+        "87.0s GET /api/stream?from=1015.9&speed=4",
+        "87.1s GET /api/stream?from=1015.9&speed=16",
+        "87.2s GET /api/stream?from=1015.9&speed=1",
+        "87.2s GET /api/stream?from=1015.9&speed=4",
+        "87.3s GET /api/stream?from=1015.9&speed=16",
+        "87.4s GET /api/stream?from=1015.9&speed=1",
+        "87.5s GET /api/stream?from=1015.9&speed=4",
+        "87.5s GET /api/stream?from=1015.9&speed=16",
+        "87.6s GET /api/stream?from=1015.9&speed=1",
+        "87.6s GET /api/stream?from=1015.9&speed=4",
+        "87.7s GET /api/stream?from=1015.9&speed=16",
+        "87.8s GET /api/stream?from=1015.9&speed=1",
+        "87.9s GET /api/stream?from=1015.9&speed=4",
+        "88.0s GET /api/stream?from=1015.9&speed=16",
+        "88.0s GET /api/stream?from=1015.9&speed=1",
+        "88.2s GET /api/stream?from=1015.9&speed=4",
+        "88.2s GET /api/stream?from=1015.9&speed=16",
+        "88.3s GET /api/stream?from=1015.9&speed=1",
+        "88.4s GET /api/stream?from=1015.9&speed=4",
+        "88.4s GET /api/stream?from=1015.9&speed=16",
+        "88.5s GET /api/stream?from=1015.9&speed=1",
+        "88.6s GET /api/stream?from=1015.9&speed=4",
+        "88.6s GET /api/stream?from=1015.9&speed=16",
+        "88.7s GET /api/stream?from=1015.9&speed=1",
+        "88.8s GET /api/stream?from=1015.9&speed=4",
+        "88.8s GET /api/stream?from=1015.9&speed=16",
+        "88.9s GET /api/stream?from=1015.9&speed=1",
+        "89.1s GET /api/stream?from=1015.9&speed=4",
+        "89.1s GET /api/stream?from=1015.9&speed=16",
+        "95.0s GET /api/stream?from=1036.7&speed=16",
+        "95.1s GET /api/stream?from=1036.7&speed=16",
+        "95.3s GET /api/stream?from=1036.7&speed=16",
+        "95.5s GET /api/stream?from=1036.7&speed=16",
+        "95.7s GET /api/stream?from=1036.7&speed=16",
+        "98.5s GET /api/moment/m_line_gap_13520",
+        "102.0s GET /api/audio/5c9956be75657dc5c562.mp3",
+        "103.3s GET /api/match",
+        "103.3s GET /api/load",
+        "103.3s GET /api/video",
+        "103.3s GET /api/stream?from=826.9&speed=1",
+        "104.1s GET /api/player/%23P1?t=827.5",
+        "104.6s GET /api/player/%23P10?t=828.0",
+        "104.9s GET /api/player/%23P11?t=828.3",
+        "105.1s GET /api/player/%23P16?t=828.6",
+        "105.4s GET /api/player/%23P17?t=828.9"
+      ],
+      "slow": [
+        "8910 ms GET /api/moment/m_counter_press_10157",
+        "8792 ms GET /api/moment/m_counter_press_10157",
+        "8708 ms GET /api/moment/m_counter_press_10157",
+        "8669 ms GET /api/moment/m_counter_press_10157",
+        "8633 ms GET /api/moment/m_counter_press_10157",
+        "8595 ms GET /api/moment/m_counter_press_10157",
+        "8543 ms GET /api/moment/m_counter_press_10157",
+        "3452 ms GET /api/moment/m_line_gap_13520"
+      ]
+    }
+  },
+  "resize": {
+    "steps": [
+      {
+        "id": "01",
+        "label": "load + freeze",
+        "ok": true,
+        "ms": 5206,
+        "note": "",
+        "shot": "shots/robust-resize-01-load-freeze.png"
+      },
+      {
+        "id": "02",
+        "label": "resize to 390x844",
+        "ok": true,
+        "ms": 1838,
+        "note": "overflowX=false offscreen=1 overlaps=0 ",
+        "shot": "shots/robust-resize-02-resize-to-390x844.png"
+      },
+      {
+        "id": "03",
+        "label": "resize to 844x390",
+        "ok": true,
+        "ms": 1763,
+        "note": "overflowX=false offscreen=2 overlaps=0 ",
+        "shot": "shots/robust-resize-03-resize-to-844x390.png"
+      },
+      {
+        "id": "04",
+        "label": "resize to 1280x720",
+        "ok": true,
+        "ms": 2111,
+        "note": "overflowX=false offscreen=0 overlaps=0 ",
+        "shot": "shots/robust-resize-04-resize-to-1280x720.png"
+      },
+      {
+        "id": "05",
+        "label": "resize to 1440x900",
+        "ok": true,
+        "ms": 2132,
+        "note": "overflowX=false offscreen=0 overlaps=0 ",
+        "shot": "shots/robust-resize-05-resize-to-1440x900.png"
+      }
+    ],
+    "log": {
+      "console": [],
+      "pageerrors": [],
+      "failed": [
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED"
+      ],
+      "bad": [],
+      "counts": {
+        "/api/match": 1,
+        "/api/load": 1,
+        "/api/video": 1,
+        "/api/stream": 1,
+        "/api/moment/:id": 1
+      },
+      "requests": [
+        "113.2s GET /api/match",
+        "113.3s GET /api/load",
+        "113.3s GET /api/video",
+        "113.3s GET /api/stream?from=826.9&speed=1",
+        "114.9s GET /api/moment/m_counter_press_8339"
+      ],
+      "slow": []
+    }
+  },
+  "reducedMotion": {
+    "steps": [
+      {
+        "id": "01",
+        "label": "reduced motion freeze",
+        "ok": true,
+        "ms": 2052,
+        "note": "running long/infinite animations=0 ",
+        "shot": "shots/robust-reduced-01-reduced-motion-freeze.png"
+      }
+    ],
+    "log": {
+      "console": [],
+      "pageerrors": [],
+      "failed": [
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED"
+      ],
+      "bad": [],
+      "counts": {
+        "/api/match": 1,
+        "/api/load": 1,
+        "/api/video": 1,
+        "/api/stream": 1,
+        "/api/moment/:id": 1
+      },
+      "requests": [
+        "126.0s GET /api/match",
+        "126.1s GET /api/load",
+        "126.1s GET /api/video",
+        "126.1s GET /api/stream?from=826.9&speed=1",
+        "126.2s GET /api/moment/m_counter_press_8339"
+      ],
+      "slow": []
+    }
+  },
+  "audioCount": {
+    "steps": [
+      {
+        "id": "01",
+        "label": "play 3 moments through all beats, count TTS/audio",
+        "ok": false,
+        "ms": 41348,
+        "note": "locator.waitFor: Timeout 25000ms exceeded.",
+        "shot": "shots/robust-audio-01-play-3-moments-through-all-beats-count-tts-audio.png"
+      }
+    ],
+    "log": {
+      "console": [
+        "[error] Failed to load resource: net::ERR_CONNECTION_REFUSED"
+      ],
+      "pageerrors": [],
+      "failed": [
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/moment/m_counter_press_10157 net::ERR_CONNECTION_REFUSED"
+      ],
+      "bad": [],
+      "counts": {
+        "/api/match": 1,
+        "/api/load": 1,
+        "/api/video": 1,
+        "/api/stream": 1,
+        "/api/moment/:id": 2
+      },
+      "requests": [
+        "128.2s GET /api/match",
+        "128.3s GET /api/load",
+        "128.3s GET /api/video",
+        "128.3s GET /api/stream?from=826.9&speed=1",
+        "128.4s GET /api/moment/m_counter_press_8339",
+        "143.6s GET /api/moment/m_counter_press_10157"
+      ],
+      "slow": []
+    }
+  }
+}

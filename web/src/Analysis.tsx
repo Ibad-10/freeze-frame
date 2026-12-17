@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from 'react'
+import { BadgeCheck, CircleAlert, Cpu, ExternalLink, RotateCcw, X } from 'lucide-react'
+import { displayPlayer, mock, named, request } from './api'
+import type { Control, Evidence, Match, Move, Player, Simulation, VideoMoment } from './api'
+
+export function Trace({url}:{url?:string}) {
+  if (!url || !/^https?:\/\//i.test(url)) return null
+  return <a href={url} target="_blank" rel="noreferrer">Open trace · Langfuse <ExternalLink size={16}/></a>
+}
+
+export function Why({id,close,trace,players,clip}:{id:string;close:()=>void;trace?:string;players:Player[];clip?:VideoMoment}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [data,setData] = useState<Evidence>()
+  const [error,setError] = useState(false)
+  const [attempt,retry] = useState(0)
+  const [step,advance]=useState(0)
+  useEffect(()=>{
+    if(!data)return
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches){advance(100);return}
+    let n=0
+    const timer=setInterval(()=>{advance(++n);if(n>=100)clearInterval(timer)},15)
+    return ()=>clearInterval(timer)
+  },[data])
+  useEffect(()=>{
+    const node=dialog.current!
+    node.showModal()
+    return ()=>node.close()
+  },[])
+  useEffect(()=>{
+    let active=true
+    setError(false)
+    if(id==='clip-distance')return
+    request<Evidence>(`why/${encodeURIComponent(id)}`).then(d=>active && setData(d)).catch(()=>active && setError(true))
+    return ()=>{active=false}
+  },[id,attempt])
+  return <dialog ref={dialog} aria-label="Drawing evidence" onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>
+    <article>
+      {id==='clip-distance' && <><div className="row eyebrow">Tracking evidence<button onClick={close} aria-label="Close evidence"><X/></button></div>
+        <h2>{clip?.title}</h2><p>Camera tracks 24 and 9 at {clip?.t} seconds. The gap is the straight-line distance between their tracked positions. The arrow illustrates a possible run.</p>
+        <pre>distance = hypot(x24 - x9, y24 - y9)</pre></>}
+      {id!=='clip-distance' && <div className="row eyebrow">Why this drawing?<button aria-label="Close evidence" onClick={close}><X/></button></div>}
+      {id==='clip-distance'?null:error?<button onClick={()=>retry(attempt+1)}>Evidence unavailable · Retry</button>:!data?<p>Checking the claim...</p>:<>
+        {data._synthetic && <p className="notice">Synthetic {data.why_id!==id?'example · different drawing':'evidence'}</p>}
+        <h2>{named(data.claim,players)}</h2>
+        <p>References: {named(data.refs.join(' · '),players) || 'None'}</p>
+        <div className="eyebrow">{data.engine && data.engine!=='none'?data.engine:'ClickHouse'} SQL</div>
+        <pre>{data.sql?data.sql.slice(0,Math.floor(data.sql.length*step/60)):'No query for this drawing.'}</pre>
+        {step>=60 && <dl>{(['computed','claimed','tolerance'] as const).map(key=><div key={key}><dt>{key}</dt><dd>{data[key]??'—'}</dd></div>)}</dl>}
+        {step>=80 && <p style={{animation:'in .22s'}} className={data.verified?'verified':'warning'}>{data.verified?<BadgeCheck/>:<CircleAlert/>}{data.corrected?'Corrected by verifier':data.verified?'Verified':'Not verified'}</p>}
+        <p>{data.model}</p><Trace url={data.trace_url || data.langfuse_url || trace}/>
+      </>}
+    </article>
+  </dialog>
+}
+
+export type Trial = {move:Move; result?:Simulation; preview?:Simulation; error?:boolean}
+export function useTrial() {
+  const [trial,set] = useState<Trial>()
+  const [after,setAfter] = useState(true)
+  const generation=useRef(0)
+  function clear() {++generation.current; set(undefined);setAfter(true)}
+  async function run(moment_id:string,move:Move) {
+    const version=++generation.current
+    set({move}); setAfter(true)
+    try {
+      const result=await request<Simulation>('whatif',{moment_id,moves:[move]})
+      if(!mock && result._synthetic)throw Error('Live simulation unavailable')
+      for (const outcome of [result.before,result.after]) {
+        const {w,h,cells}=outcome.control
+        if (!Number.isFinite(outcome.p_concede) || !w || !h || cells.length!==w*h) throw Error('Incomplete simulation')
+      }
+      if (version!==generation.current) return
+      if (mock) {
+        set({move,preview:result})
+        await new Promise(resolve=>setTimeout(resolve,result.ms))
+      }
+      if (version===generation.current) set({move,result})
+    } catch {
+      if (version===generation.current) set({move,error:true})
+    }
+  }
+  return {trial,run,clear,after,setAfter}
+}
+
+function texture(control:Control,match:Match) {
+  const canvas=document.createElement('canvas')
+  canvas.width=control.w
+  canvas.height=control.h
+  const ctx=canvas.getContext('2d')!
+  control.cells.forEach((v,i)=>{
+    ctx.fillStyle=match[v>.5?'home':'away'].color
+    ctx.globalAlpha=Math.abs(v-.5)*1.35
+    ctx.fillRect(i%control.w,Math.floor(i/control.w),1,1)
+  })
+  return canvas.toDataURL()
+}
+export function Heat({result,after,match}:{result:Simulation;after:boolean;match:Match}) {
+  const [images]=useState(()=>[texture(result.before.control,match),texture(result.after.control,match)])
+  const [ready,setReady]=useState(false)
+  useEffect(()=>{const timer=setTimeout(()=>setReady(true),180); return ()=>clearTimeout(timer)},[])
+  return <g className="heat">{images.map((href,i)=><image key={i} href={href} width="105" height="68" preserveAspectRatio="none" opacity={Number(ready && after)===i?1:0}/>)}</g>
+}
+function percentage(p:number) {return `${+(p*100).toFixed(1)}%`}
+const pts=(v:number)=>`${v>0?'+':''}${(v*100).toFixed(1)} pts`
+function FanOut({meta}:{meta:Simulation}) {
+  return <div className="fanout">
+    <div className="compute"><Cpu size={18}/><span>{meta.n_rollouts.toLocaleString('en-GB')} futures on {meta._synthetic?'simulated Modal GPUs':`${meta.containers} Modal GPUs`}<br/>{meta._synthetic && 'Synthetic · '}{meta.gpu} · {meta.ms} ms</span></div>
+    {!meta._synthetic && <div aria-hidden="true">{Array.from({length:meta.containers},(_,i)=><i key={i} style={{animationDelay:`${i*480/meta.containers}ms`}}/>)}</div>}
+  </div>
+}
+function Count({from,to}:{from:number;to:number}) {
+  const [n,set]=useState(from)
+  useEffect(()=>{
+    const start=performance.now()
+    let raf=0
+    const tick=(t:number)=>{
+      const k=Math.min(1,Math.max(0,(t-start-180)/600))
+      set(from+(to-from)*k)
+      if(k<1) raf=requestAnimationFrame(tick)
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) set(to)
+    else raf=requestAnimationFrame(tick)
+    return ()=>cancelAnimationFrame(raf)
+  },[from,to])
+  return <>{percentage(n)}</>
+}
+export function Result({trial,after,setAfter,reset,retry,match,player}:{trial:Trial;after:boolean;setAfter:(a:boolean)=>void;reset:()=>void;retry:()=>void;match:Match;player?:Player}) {
+  const r=trial.result
+  const meta=r??trial.preview
+  const current=r?.[after?'after':'before']
+  return <div className="story result">
+    <div className="row eyebrow">What if · {player?displayPlayer(player):'New position'}<button onClick={reset}><RotateCcw size={16}/> Reset move</button></div>
+    {meta && <FanOut key={r?'result':'loading'} meta={meta}/>}
+    {trial.error?<button onClick={retry}>Simulation unavailable · Retry</button>:!r || !current?<><h2>Running futures on Modal GPUs</h2><progress aria-label="Simulating futures"/></>:<>
+      <h2>Chance of conceding</h2><p className="horizon">In the next 10 seconds · model estimate</p>
+      <div className="chance"><small>{percentage(r.before.p_concede)}</small> → <strong className={current.p_concede<r.before.p_concede?'better':current.p_concede>r.before.p_concede?'worse':''}><Count key={String(after)} from={after?r.before.p_concede:r.after.p_concede} to={current.p_concede}/></strong></div>
+      <div className="compare">{[false,true].map(a=><button key={String(a)} aria-pressed={a===after} onClick={()=>setAfter(a)}>{a?'After':'Before'}</button>)}</div>
+      {r.delta && <p className="delta">Change (model estimate): {pts(r.delta.p_concede)}{r.delta.ci95 && <> · 95% interval {r.delta.ci95.map(pts).join(' to ')}</>}</p>}
+      {current.ci95 && <p>95% interval: {current.ci95.map(percentage).join(' to ')}</p>}
+      {r.baseline && <p>Ball only: {percentage(r.baseline.p_concede)}</p>}
+      <p className="legend">Control: <b style={{color:match.home.color}}>{match.home.short}</b> / <b style={{color:match.away.color}}>{match.away.short}</b></p>
+      <Trace url={r.trace_url}/>
+    </>}
+  </div>
+}

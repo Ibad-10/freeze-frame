@@ -1,0 +1,322 @@
+{
+  "vp": "1280x720",
+  "query": "",
+  "started": "2026-12-17T16:14:04.937Z",
+  "landingText": "MOMENT\nMACHINE\nHow it works\nStack\nENTER THE LIVE MATCH\n13.4 m\n\nMATCHDAY · LIVE MODELS ON MODAL GPUS\n\nINSIGHT AT THE\nSPEED OF THE MATCH.\n\nLive models on Modal GPUs read every frame, freeze the moment that matters, and explain it while the game is still on.\n\nENTER THE LIVE MATCH\nWATCH A MOMENT\n\n00:00\nREPLAY · 22 PLAYERS AT 10 HZ · GAP MEASURED LIVE IN METRES\nSYNTHETIC TRACKING DATA\n\n01\n04\n\nEVERY FRAME, TRACKED.\n\nThe match video goes to Modal. GPUs find every player in every frame and turn pixels into pitch metres, so the models reason about real distances.\n\nVIDEO\nPLAYERS\nMETRES\nx 54.0 m\ny 31.0 m",
+  "landingIsApp": false,
+  "landingAudit": {
+    "overflowX": false,
+    "scrollW": 1280,
+    "innerW": 1280,
+    "clipped": [],
+    "offscreen": [],
+    "small": [],
+    "overlaps": [],
+    "lowContrast": [
+      "span \"04\" ratio=3.93 alpha=1.00 size=12",
+      "li \"PLAYERS\" ratio=3.93 alpha=1.00 size=12",
+      "li \"METRES\" ratio=3.93 alpha=1.00 size=12",
+      "em \"GAP BETWEEN THE CENTRE-BACKS\" ratio=3.93 alpha=1.00 size=12",
+      "p.lp-say \"“Four steps across, the lane shuts: chan\" ratio=18.32 alpha=0.22 size=15.36",
+      "p \"Scenes on this page are drawn from synth\" ratio=3.93 alpha=1.00 size=13"
+    ]
+  },
+  "landingFps": {
+    "fps": 47.9,
+    "worst_ms": 33.4,
+    "jank_frames": 0,
+    "frames": 95
+  },
+  "enterMs": 762,
+  "playFps": {
+    "fps": 59,
+    "worst_ms": 49.9,
+    "jank_frames": 0,
+    "frames": 177
+  },
+  "synthetic": false,
+  "freezeMs": 110,
+  "freezeFps": {
+    "fps": 60,
+    "worst_ms": 16.8,
+    "jank_frames": 0,
+    "frames": 120
+  },
+  "caption": "Mainoo, Foden, and Kane all within 5 metres, closing fast.\nWHY?",
+  "drawingBox": {
+    "x": 276.4586486816406,
+    "y": 277.2911376953125,
+    "width": 90.69525146484375,
+    "height": 62.683868408203125
+  },
+  "drawingClickTop": "circle.",
+  "why2": "WHY THIS DRAWING?\nDISTANCE #P21-#P24-#P26 = 5.0 M\n\nVerified\n\nReferences: #P21 · #P24 · #P26\n\nComputed\n4.76\nClaimed\n5\nTolerance\n0.3\nCLICKHOUSE SQL\nSELECT round(sqrt(pow(anyIf(x, id = '#P21') - anyIf(x, id = '#P24'), 2) +\n                  pow(anyIf(y, id = '#P21') - anyIf(y, id = '#P24'), 2)), 2) AS value,\n       countIf(id IN ('#P21', '#P24')) AS found\nFROM frames WHERE match_id = '3943043' AND t = 1015.7\n\nmistral-medium-latest\n\nOpen trace · Langfuse",
+  "whatifMs": 7493,
+  "whatif": "Moment\nLoad\nAsk\nVideo\nWHAT IF · #14 AYMERIC LAPORTE\nRESET MOVE\n10,000 futures on 2 Modal GPUs\nL4 · 4905 ms\nCHANCE OF CONCEDING\n\nIn the next 10 seconds\n\n0% → 0%\nBEFORE\nAFTER\n\n95% interval: 0% to 0%\n\nBall only: 0%\n\nControl: ESP / ENG\n\nOpen trace · Langfuse\nCONTINUE\nNEXT MOMENT",
+  "ask": "MOMENT\nMACHINE\nESP\n0 : 0\nENG\n16:55\n1×\n4×\n16×\nREPLAY · LIVE PIPELINE\nDRAG A PLAYER\n2D\n23\n17\n7\n1\n2\n5\n6\n2\n3\n26\n4\n7\n11\n10\n9\n3\n14\n24\n16\n8\n19\n10\nMainoo, Foden, and Kane all within 5 metres, closing fast.\nWHY?\nMoment\nLoad\nAsk\nVideo\nASK THE GAFFER\n\nAnalysing the play...\n\nWhy is #14 Aymeric Laporte the perfect press target?\nHow do home exploit the 3 v 3?\nCONTINUE\nNEXT MOMENT\nMOMENTS\n00:00\n2\n2\n2\n4\n2\n2\n96:04",
+  "truthText": "MOMENT\nMACHINE\nESP\n0 : 0\nENG\n13:49\n1×\n4×\n16×\nREPLAY · LIVE PIPELINE\nESP\n2D\n23\n17\n7\n1\n2\n5\n6\n2\n3\n26\n4\n7\n11\n10\n9\n3\n14\n24\n16\n8\n19\n10\nSpain vs England\nMoment\nLoad\nAsk\nVideo\nNEXT UP / 13:53\nCOUNTER-PRESS: 3 PLAYERS ON THE BALL WITHIN 5 S\nFollowing play\n\nPlay freezes at the next moment. Skip ahead to see the breakdown.\n\nWATCH THE TRACKING\nPAUSE\nNEXT MOMENT\nMOMENTS\n00:00\n2\n2\n2\n4\n2\n2\n96:04\nClickHouse\nUnavailable\nEvents: StatsBomb open data Video: research sample clip",
+  "audit": {
+    "overflowX": false,
+    "scrollW": 1280,
+    "innerW": 1280,
+    "clipped": [],
+    "offscreen": [],
+    "small": [],
+    "overlaps": [],
+    "lowContrast": []
+  },
+  "steps": [
+    {
+      "id": "01",
+      "label": "landing",
+      "ok": true,
+      "ms": 6666,
+      "note": "status 200 enterButton=true fps=47.9",
+      "shot": "shots/1280x720-01-landing.png"
+    },
+    {
+      "id": "02",
+      "label": "enter app",
+      "ok": true,
+      "ms": 6465,
+      "note": "url=/app players=22 canvas=1",
+      "shot": "shots/1280x720-02-enter-app.png"
+    },
+    {
+      "id": "03",
+      "label": "live match plays",
+      "ok": true,
+      "ms": 6692,
+      "note": "clock 13:51 -> 13:53; fps 59 worst 49.9 ms jank 0; syntheticLabel=false",
+      "shot": "shots/1280x720-03-live-match-plays.png"
+    },
+    {
+      "id": "04",
+      "label": "freeze at a moment (N / Next moment)",
+      "ok": true,
+      "ms": 5966,
+      "note": "froze in 110 ms; clock held at 16:55; frozenText=true; fps 60",
+      "shot": "shots/1280x720-04-freeze-at-a-moment-n-next-moment-.png"
+    },
+    {
+      "id": "05",
+      "label": "beats and drawings",
+      "ok": true,
+      "ms": 523,
+      "note": "beats=3 drawings=2 caption=\"Mainoo, Foden, and Kane all within 5 metres, closing fast.\nWHY?\"",
+      "shot": "shots/1280x720-05-beats-and-drawings.png"
+    },
+    {
+      "id": "06",
+      "label": "tap a drawing -> Why drawer",
+      "ok": false,
+      "ms": 6720,
+      "note": "no dialog after clicking drawing; element at its centre = circle.",
+      "shot": "shots/1280x720-06-tap-a-drawing-why-drawer.png"
+    },
+    {
+      "id": "07",
+      "label": "caption Why? button -> drawer",
+      "ok": true,
+      "ms": 2689,
+      "note": "sql=true verified=true langfuse=true \"WHY THIS DRAWING? DISTANCE #P21-#P24-#P26 = 5.0 M Verified References: #P21 · #P24 · #P26 Computed 4.76 Claimed 5 Tolerance 0.3 CLICKHOUSE SQL SELECT round(sqrt(pow(anyIf(x, id = '#P21') - anyIf(x, id\"",
+      "shot": "shots/1280x720-07-caption-why-button-drawer.png"
+    },
+    {
+      "id": "08",
+      "label": "Escape closes drawer",
+      "ok": true,
+      "ms": 1115,
+      "note": "",
+      "shot": "shots/1280x720-08-escape-closes-drawer.png"
+    },
+    {
+      "id": "09",
+      "label": "drag a defender -> what-if",
+      "ok": true,
+      "ms": 9770,
+      "note": "moved #P4; result in 7493 ms; \"Moment Load Ask Video WHAT IF · #14 AYMERIC LAPORTE RESET MOVE 10,000 futures on 2 Modal GPUs L4 · 4905 ms CHANCE OF CONCEDING In the next 10 seconds 0% → 0% BE\"",
+      "shot": "shots/1280x720-09-drag-a-defender-what-if.png"
+    },
+    {
+      "id": "10",
+      "label": "what-if Before/After toggle",
+      "ok": true,
+      "ms": 2733,
+      "note": "",
+      "shot": "shots/1280x720-10-what-if-before-after-toggle.png"
+    },
+    {
+      "id": "11",
+      "label": "load card",
+      "ok": true,
+      "ms": 2288,
+      "note": "tab=true",
+      "shot": "shots/1280x720-11-load-card.png"
+    },
+    {
+      "id": "12",
+      "label": "Ask the gaffer",
+      "ok": true,
+      "ms": 7677,
+      "note": "answer area changed; sandbox=false",
+      "shot": "shots/1280x720-12-ask-the-gaffer.png"
+    },
+    {
+      "id": "13",
+      "label": "video view",
+      "ok": false,
+      "ms": 3183,
+      "note": "no <video> element (tab=true); credit=false",
+      "shot": "shots/1280x720-13-video-view.png"
+    },
+    {
+      "id": "14",
+      "label": "next moment button",
+      "ok": false,
+      "ms": 15068,
+      "note": "step timeout 15000ms",
+      "shot": "shots/1280x720-14-next-moment-button.png"
+    },
+    {
+      "id": "15",
+      "label": "speed buttons 1x 4x 16x",
+      "ok": false,
+      "ms": 64,
+      "note": "missing speed button 1×",
+      "shot": "shots/1280x720-15-speed-buttons-1x-4x-16x.png"
+    },
+    {
+      "id": "16",
+      "label": "keyboard Space/N/Escape/T",
+      "ok": false,
+      "ms": 15693,
+      "note": "step timeout 15000ms",
+      "shot": "shots/1280x720-16-keyboard-space-n-escape-t.png"
+    },
+    {
+      "id": "17",
+      "label": "truth scan",
+      "ok": false,
+      "ms": 776,
+      "note": "no SoccerTrack video credit",
+      "shot": "shots/1280x720-17-truth-scan.png"
+    },
+    {
+      "id": "18",
+      "label": "final layout audit",
+      "ok": true,
+      "ms": 731,
+      "note": "overflowX=false clipped=0 offscreen=0 small=0 overlaps=0 lowContrast=0",
+      "shot": "shots/1280x720-18-final-layout-audit.png"
+    }
+  ],
+  "log": {
+    "console": [
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "pageerrors": [
+      "The requested module '/src/Panels.tsx?t=1797524116793' does not provide an export named 'useVideo'",
+      "The requested module '/src/Panels.tsx?t=1797524116793' does not provide an export named 'useVideo'"
+    ],
+    "failed": [
+      "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED"
+    ],
+    "bad": [
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats",
+      "404 GET http://localhost:8000/api/ch_stats"
+    ],
+    "counts": {
+      "/mock/match.json": 1,
+      "/mock/moment.json": 1,
+      "/mock/whatif.json": 1,
+      "/mock/why.json": 1,
+      "/mock/video.json": 1,
+      "/mock/frames.json": 1,
+      "/api/match": 2,
+      "/api/ch_stats": 14,
+      "/api/load": 2,
+      "/api/video": 2,
+      "/api/stream": 2,
+      "/api/moment/:id": 2,
+      "/api/audio/adb07c9249c9e3fcdded.mp3": 1,
+      "/api/audio/ca6ee3f03c640ae095fc.mp3": 1,
+      "/api/player/%23P4": 1,
+      "/api/why/:id": 1,
+      "/api/whatif": 1,
+      "/api/ask": 1,
+      "/api/audio/5c9956be75657dc5c562.mp3": 1
+    },
+    "requests": [
+      "4.2s GET /mock/match.json",
+      "4.3s GET /mock/moment.json",
+      "4.3s GET /mock/whatif.json",
+      "4.3s GET /mock/why.json",
+      "4.3s GET /mock/video.json",
+      "4.4s GET /mock/frames.json",
+      "10.7s GET /api/match",
+      "10.8s GET /api/ch_stats",
+      "10.8s GET /api/load",
+      "10.8s GET /api/video",
+      "10.8s GET /api/stream?from=826.9&speed=1",
+      "16.2s GET /api/ch_stats",
+      "21.1s GET /api/ch_stats",
+      "23.0s GET /api/moment/m_counter_press_10157",
+      "23.0s GET /api/audio/adb07c9249c9e3fcdded.mp3",
+      "26.1s GET /api/ch_stats",
+      "27.5s GET /api/audio/ca6ee3f03c640ae095fc.mp3",
+      "29.5s GET /api/player/%23P4?t=1015.7",
+      "31.1s GET /api/ch_stats",
+      "36.1s GET /api/ch_stats",
+      "36.7s GET /api/why/w_counter_press_10157_2a_817d26",
+      "40.2s POST /api/whatif",
+      "41.1s GET /api/ch_stats",
+      "46.2s GET /api/ch_stats",
+      "51.2s GET /api/ch_stats",
+      "55.8s POST /api/ask",
+      "56.2s GET /api/ch_stats",
+      "61.2s GET /api/ch_stats",
+      "66.2s GET /api/ch_stats",
+      "71.2s GET /api/ch_stats",
+      "73.7s GET /api/moment/m_line_gap_13520",
+      "74.1s GET /api/audio/5c9956be75657dc5c562.mp3",
+      "93.5s GET /api/match",
+      "93.7s GET /api/ch_stats",
+      "93.7s GET /api/load",
+      "93.7s GET /api/video",
+      "93.7s GET /api/stream?from=826.9&speed=1"
+    ],
+    "slow": [
+      "2560 ms GET /api/load",
+      "2599 ms GET /api/video",
+      "1878 ms GET /api/player/%23P4",
+      "6742 ms POST /api/whatif",
+      "8572 ms POST /api/ask"
+    ]
+  }
+}

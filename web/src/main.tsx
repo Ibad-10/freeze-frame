@@ -1,0 +1,373 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { ArrowRight, CircleHelp, Crosshair, Ellipsis, Film, MessageCircle, Pause, Pencil, Play, Radio, RotateCcw, SkipForward, UserRound, Volume2, VolumeX } from 'lucide-react'
+import * as Popover from '@radix-ui/react-popover'
+import { motion, MotionConfig } from 'motion/react'
+import '@fontsource/barlow-condensed/latin-800.css'
+import '@fontsource/barlow-condensed/latin-800-italic.css'
+import '@fontsource-variable/geist'
+import './style.css'
+import { credit, frameAt, matchInfo, named, offline, momentById, playable, playerPhotos, reconnect, stream, request } from './api'
+import type { AskDrawMeta, AskMark } from './ask/AskPlayer'
+import type { Frame, Insight, Mark, Match, Moment, Answer, Load, Profile, Track, VideoMoment } from './api'
+import { Pitch } from './Pitch'
+import { Result, useTrial, Why } from './Analysis'
+import { Ask, FeedVideo, Loads, PlayerInfo, useResource, useVideo } from './Panels'
+import { unlockCommentary, useBeats } from './useBeats'
+import { clock, Timeline } from './Timeline'
+import { ClipMonitor, Monitor } from './Monitor'
+
+const tabs=['Moment','Player','Ask','Video'] as const
+const icons=[Crosshair,UserRound,MessageCircle,Film]
+type Tab=typeof tabs[number]
+export function App() {
+  const [match,setMatch] = useState<Match>()
+  const [sound,start]=useState<boolean>()
+  const [error,setError] = useState(false)
+  useEffect(()=>{matchInfo().then(setMatch).catch(()=>setError(true))},[])
+  useEffect(()=>{
+    if(!match || !offline)return
+    let active=true
+    let timer:ReturnType<typeof setTimeout>
+    async function retry() {
+      try {
+        const real=await reconnect()
+        if(active)setMatch(real)
+      }catch{if(active)timer=setTimeout(retry,6000)}
+    }
+    timer=setTimeout(retry,5000)
+    return ()=>{active=false;clearTimeout(timer)}
+  },[match])
+  if (!match) return <main className="splash">{error?<><p>Could not load the match.</p><button onClick={()=>location.reload()}>Retry</button></>:<><Radio/> Loading match...</>}</main>
+  return <MotionConfig reducedMotion="user"><Replay key={offline?'offline':'ready'} match={match} sound={sound} startMatch={start}/></MotionConfig>
+}
+
+function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;startMatch:(sound:boolean)=>void}) {
+  const match=useMemo(()=>source.home.short==='ESP'?{...source,home:{...source.home,color:'#B3122E'}}:source,[source])
+  const kickoff=sound===undefined
+  const [photos,setPhotos]=useState<Record<string,{photo:string}>>({})
+  useEffect(()=>{playerPhotos(match).then(setPhotos).catch(()=>setPhotos({}))},[match])
+  const [pen,setPen]=useState(false)
+  const [questionInk,annotate]=useState<{marks:AskMark[];meta?:AskDrawMeta}>()
+  const list = useMemo(()=>[...match.moments_index].sort((a,b)=>a.t-b.t),[match])
+  const start = match.t0 ?? 0
+  const finish = match.duration_s
+  const opener=list.find(m=>m.kind==='line_gap')??list[0]
+  const [from,setFrom] = useState(opener ? Math.max(start,opener.t-7) : start)
+  const [three,setThree]=useState(()=>!matchMedia('(max-width:760px), (pointer:coarse)').matches)
+  const [hovered,hover]=useState('')
+  const [tab,setTab]=useState<Tab>(match.source==='video'?'Video':'Moment')
+  const loads=useResource<Load>('load')
+  const separate=!!loads.data?.source && loads.data.source!==match.source
+  const [sampleId,setSampleId]=useState('')
+  const video=useVideo()
+  const [videoMoment,setVideoMoment]=useState<VideoMoment>()
+  const [videoBeat,setVideoBeat]=useState(0)
+  function freezeClip(m?:VideoMoment) {
+    setVideoMoment(m)
+    setVideoBeat(0)
+  }
+  const [radar,setRadar]=useState<HTMLDivElement|null>(null)
+  const [answer,respond]=useState<Answer>()
+  const [askState,asking]=useState<'idle'|'busy'|'error'>('idle')
+  const touch=useRef<number|null>(null)
+  const [expanded,expand]=useState(false)
+  const tools=useRef<HTMLDivElement>(null)
+  const [rawFrame,setFrame] = useState<Frame>()
+  const frame=useMemo(()=>{
+    if(!rawFrame || !match.roster)return rawFrame
+    const roster=match.roster
+    return {...rawFrame,players:rawFrame.players.map(p=>{
+      const info=Array.isArray(roster)?roster.find(r=>r.id===p.id):roster[p.id]
+      return info?{...p,short_name:info.short_name||info.name,country:info.country,position:info.position}:p
+    })}
+  },[match,rawFrame])
+  const [speed,setSpeed] = useState(1)
+  const [mode,setMode] = useState<'play'|'pause'|'freeze'|'loading'|'error'|'end'>('play')
+  const [insight,setInsight] = useState<Insight>()
+  const [moment,setMoment] = useState<Moment>()
+  const [index,setIndex] = useState(0)
+  const [why,setWhy] = useState('')
+  const [selected,select]=useState('')
+  const [monitor,inspect]=useState('')
+  const [track,setTrack]=useState<number>()
+  const [trackTime,setTrackTime]=useState(0)
+  const [pinned,pin]=useState<Profile>()
+  const [risks,remember]=useState<Record<string,string>>({})
+  const high=useMemo(()=>{
+    const ids=new Set<string>()
+    if(!separate)loads.data?.players.forEach(p=>{if(p.load_risk?.level==='high')ids.add(p.id)})
+    for(const [id,level] of Object.entries(risks))if(level==='high')ids.add(id)
+    return ids
+  },[risks,loads.data,separate])
+  function closeMonitor() {inspect('');select('');setTrack(undefined);expand(false)}
+  function viewPlayer(id:string) {
+    inspect(id)
+    select(id)
+    if(id && matchMedia('(max-width:760px) and (orientation:portrait)').matches)expand(true)
+  }
+  function pick(p:Track,t:number) {
+    setTrack(p.track_id)
+    setTrackTime(t)
+    const candidates=frame?.players.filter(q=>q.team===p.team)??[]
+    const distance=(q:typeof candidates[number])=>Math.hypot(q.x-p.x,q.y-p.y)
+    const exact=candidates.find(q=>q.track_id===p.track_id)
+    const nearest=candidates.sort((a,b)=>distance(a)-distance(b))[0]
+    const id=p.id || exact?.id || (nearest && distance(nearest)<2?nearest.id:undefined)
+    viewPlayer(match.source==='video' && !video.data?.clip_url.startsWith('/video/') && id?id:'clip')
+  }
+  const {trial,run,clear,after,setAfter}=useTrial()
+  const pending = useRef(0)
+  const failedJump=useRef<Mark|undefined>(undefined)
+  const time = frame?.t ?? from
+  const next = list.find(m=>m.t>time) || list[0]
+  const playing = !kickoff && mode==='play'
+  const beat = useMemo(()=>{
+    if(tab==='Video')return videoMoment?.beats[videoBeat]
+    if(tab==='Ask')return answer?{...answer,say:answer.answer,draw:answer.draw??[]}:undefined
+    if(trial)return trial.result?{say:trial.result.say,draw:[]}:undefined
+    return moment?.beats[index]
+  },[tab,answer,trial,moment,index,videoMoment,videoBeat])
+  const voice=useBeats(beat,!!why || !!monitor || tab==='Player',()=>{
+    if(videoMoment && videoBeat<videoMoment.beats.length-1)setVideoBeat(videoBeat+1)
+    if(tab==='Moment' && !trial && moment && index<moment.beats.length-1)setIndex(index+1)
+  })
+  useEffect(()=>{voice.mute(!sound)},[sound])
+  function begin(withSound:boolean) {
+    if(withSound)unlockCommentary()
+    startMatch(withSound)
+  }
+  useEffect(()=>{
+    if(!kickoff)return
+    let active=true
+    frameAt(from).then(f=>{if(active)setFrame(f)}).catch(()=>{})
+    return ()=>{active=false}
+  },[kickoff,from])
+  const drawings=voice.drawings
+  const monitored=frame?.players.find(p=>p.id===monitor)
+  const ink={marks:questionInk?.marks??beat?.draw?.slice(0,2)??[],
+    audio:questionInk?.meta?.audio??voice.audio,words:questionInk?.meta?.words??beat?.word_times??beat?.say.split(/\s+/).map(w=>({w})),
+    playing:!!questionInk || (!!beat && !voice.status.startsWith('Loading') && !why && !monitor),penEnabled:pen,
+    onMarkClick:(m:{why_id?:string})=>{if(m.why_id)setWhy(m.why_id)}}
+  const player=frame?.players.find(p=>p.id===(hovered || selected))
+  const focus=useMemo(()=>{
+    if(!moment) return
+    const f=moment.freeze_frame
+    const ids=new Set(moment.beats[0]?.draw.flatMap(d=>d.refs))
+    const refs=f.players.filter(p=>ids.has(p.id))
+    if(!refs.length)return f.ball
+    return {x:refs.reduce((s,p)=>s+p.x,0)/refs.length,y:refs.reduce((s,p)=>s+p.y,0)/refs.length}
+  },[moment])
+  function freeze(m:Moment) {
+    failedJump.current=undefined
+    closeMonitor()
+    setTab('Moment')
+    expand(false)
+    setMoment(m)
+    setIndex(0)
+    setFrame(m.freeze_frame)
+    setMode('freeze')
+  }
+  useEffect(()=>{
+    if (playing) return stream(match,from,speed,{frame:setFrame,moment:freeze,insight:setInsight,
+      end:()=>setMode('end'),error:()=>setMode('error')})
+  },[playing,match,speed,from])
+  useEffect(()=>{tools.current?.scrollTo(0,0)},[tab,trial?.result,moment,monitor])
+  function reset() {clear(); select('');hover('')}
+  function switchTab(nextTab:Tab) {
+    closeMonitor()
+    if(nextTab!=='Video')freezeClip()
+    setTab(nextTab)
+    if(nextTab==='Video' && playing && match.source!=='video') setMode('pause')
+    if(nextTab==='Ask' && playing) setMode('pause')
+    if(nextTab!=='Player')select('')
+    if(nextTab==='Ask')clear()
+  }
+  async function ask(question:string) {
+    if(askState==='busy')return
+    switchTab('Ask')
+    const id=++pending.current
+    asking('busy')
+    respond(undefined)
+    try {
+      const result=await request<Answer>('ask',{question,t:time})
+      if(id===pending.current){respond(result);asking('idle')}
+    } catch {if(id===pending.current)asking('error')}
+  }
+  function leave() {
+    freezeClip()
+    closeMonitor()
+    reset()
+    setWhy('')
+    setMoment(undefined)
+    respond(undefined)
+    asking('idle')
+    setInsight(undefined)
+    expand(false)
+    if(tab==='Ask' || (tab==='Video' && match.source!=='video'))setTab('Moment')
+  }
+  function play(t:number) {
+    ++pending.current
+    failedJump.current=undefined
+    leave()
+    setFrom(Math.min(finish,Math.max(start,t)))
+    setMode('play')
+  }
+  function toggle() {
+    if(videoMoment){closeMonitor();freezeClip();return}
+    if (playing) setMode('pause')
+    else play(mode==='end'?start:time+(moment ? .1 : 0))
+  }
+  function jump(mark:Mark) {
+    if(mode==='loading' && mark.moment_id===failedJump.current?.moment_id)return
+    failedJump.current=mark
+    const id=++pending.current
+    leave()
+    setTab('Moment')
+    setMode('loading')
+    frameAt(mark.t).then(f=>{if(id===pending.current && failedJump.current===mark)setFrame(f)}).catch(()=>{})
+    momentById(mark.moment_id).then(m=>{if(id===pending.current) freeze(m)})
+      .catch(()=>{if(id===pending.current) setMode('error')})
+  }
+  useEffect(()=>{
+    if(mode!=='error')return
+    const timer=setTimeout(()=>failedJump.current?jump(failedJump.current):play(time),4500)
+    return ()=>clearTimeout(timer)
+  },[mode,time])
+  useEffect(()=>{
+    function keys(e:KeyboardEvent) {
+      if(kickoff)return
+      if (e.key==='Escape') {
+        if(why)setWhy('')
+        else if(!document.querySelector('dialog[open]'))closeMonitor()
+      }
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).matches('input,textarea,select') || why || document.querySelector('dialog[open]')) return
+      if (e.code==='Space') { e.preventDefault(); toggle() }
+      if (e.key.toLowerCase()==='n' && next) jump(next)
+      if (e.key.toLowerCase()==='t') setThree(t=>!t)
+      if (e.key.toLowerCase()==='p') setPen(p=>!p)
+      if (e.key.toLowerCase()==='w' && moment) {switchTab('Moment');select(beat?.draw[0]?.refs[0]??'')}
+    }
+    window.addEventListener('keydown',keys)
+    return ()=>window.removeEventListener('keydown',keys)
+  })
+  const featured = moment || failedJump.current
+  const clip=tab==='Video'
+  const slim=tab==='Moment' && !featured && !monitor
+  const players=frame?.players??[]
+  const words=beat?.say.trim().split(/\s+/)??[]
+  const current=voice.word<0?words.length-1:voice.word
+  const caption=<span className="spoken">{words.slice(0,current+1).map((w,i)=><span key={i} className={i===current?'now':''}>{named(w,players)} </span>)}</span>
+  const whyId=drawings[0]?.why_id || beat?.draw[0]?.why_id
+  const chips=moment?.chips?.map(q=>named(q,players))??[]
+  return <main className={`wrap ${playing?'playing':''} ${featured?'stopped':''} ${three?'cinema':''} ${slim?'slim':''} ${kickoff?'ready':''}`}
+    onPointerMove={e=>{
+      if(e.pointerType!=='mouse')return
+      const button=(e.target as Element).closest<HTMLButtonElement>('.actions button,.tabs button,.speeds button')
+      if(button){
+        const r=button.getBoundingClientRect()
+        button.style.translate=`${(e.clientX-r.x-r.width/2)*.06}px ${(e.clientY-r.y-r.height/2)*.1}px`
+      }
+    }}
+    onPointerOut={e=>{const button=(e.target as Element).closest('button');if(button)button.style.translate=''}}>
+    <header>
+      <div className="brand" aria-label="Freeze Frame"><i/>Freeze<span>Frame</span></div>
+      <div className="score">
+        <strong>{match.home.short}</strong><i style={{background:match.home.color}}/>
+        <b>{frame?.score.home??'–'} <small>:</small> {frame?.score.away??'–'}</b>
+        <i style={{background:match.away.color}}/><strong>{match.away.short}</strong>
+        <time>{frame?.clock ?? clock(time)}</time>
+      </div>
+      <Popover.Root><Popover.Trigger className="settings" aria-label="Playback settings"><Ellipsis/></Popover.Trigger>
+        <Popover.Portal><Popover.Content align="end" sideOffset={8} className="settings-panel">
+          <div className="eyebrow">Replay speed</div>
+          <div className="speeds">{[1,4,16].map(s=><Popover.Close key={s} aria-pressed={s===speed} onClick={()=>{setSpeed(s);if(playing)setFrom(time)}}>{s}×</Popover.Close>)}</div>
+          <Popover.Close onClick={()=>setThree(!three)}>{three?'2D · Top down':'3D · Broadcast'}</Popover.Close>
+          <button onClick={voice.toggle}>{voice.muted?<VolumeX size={17}/>:<Volume2 size={17}/>} Commentary {voice.muted?'off':'on'}</button>
+        </Popover.Content></Popover.Portal>
+      </Popover.Root>
+    </header>
+    <div className={`deck ${clip?'video-open':''}`}>
+      <section className="stage">
+        <div className="station">
+          <span className="live"><i/> Replay · Live pipeline</span>
+          {match._synthetic && <span className="synthetic">Synthetic</span>}
+          {offline && <span role="status" className="offline">Backend offline · retrying</span>}
+          {moment && !clip && !monitor && <span className="direction">Drag a player <ArrowRight size={16}/></span>}
+          {!kickoff && <button className="pen-toggle" aria-label="Draw on screen" aria-pressed={pen} onClick={()=>setPen(!pen)}><Pencil size={17}/></button>}
+        </div>
+        <div className="surface">
+          {clip ? video.data?<FeedVideo video={video.data} match={match} time={time} speed={speed} playing={playing} retry={video.retry} pick={pick} track={track} radar={radar} useLocal={video.useLocal} onTrackTime={setTrackTime} ink={ink} freeze={videoMoment} onFreeze={freezeClip}/>:video.status :
+          frame && <Pitch match={match} frame={frame} frozen={!!moment} ink={ink} drawings={drawings} old={[]} onWhy={setWhy}
+            three={three} fallback={()=>setThree(false)} focus={focus} hover={hover}
+            trial={trial} after={after} selected={selected} select={select} inspect={viewPlayer} high={high} move={m=>{if(moment){inspect('');expand(false);setTab('Moment');run(moment.moment_id,m)}}}/>}
+          {!clip && !monitor && player && (!trial || hovered || tab==='Player') && <PlayerInfo player={player} color={match[player.team].color} photo={photos[player.id]?.photo} row={separate?undefined:loads.data?.players.find(p=>p.id===player.id)} source={loads.data?.source}/>}
+          {moment && <div className="flash" key={moment.moment_id}/>}
+          {!kickoff && (!frame||mode==='error') && <div className="status">{mode==='error'?<button onClick={()=>failedJump.current?jump(failedJump.current):play(time)}>Reconnecting… Retry now</button>:'Connecting to replay...'}</div>}
+        </div>
+        {clip && !videoMoment && <div className="caption"><Film/>{video.data && playable(video.data)?credit(video.data):'Video tracking'}</div>}
+        {!monitor && beat && tab!=='Player' && <div className="caption">
+          <button className={`voice ${voice.speaking && !voice.muted?'speaking':''}`} aria-label={voice.muted?'Enable audio':'Mute audio'} onClick={voice.toggle}>
+            <span className="wave">{[1,2,3,4,5].map(i=><i key={i}/>)}</span> Gaffer {voice.muted?<VolumeX size={17}/>:<Volume2 size={17}/>}
+            {voice.status && <small>{voice.status}</small>}
+          </button>
+          {caption}
+          {whyId && <button onClick={()=>setWhy(whyId)}><CircleHelp size={18}/> Why?</button>}
+        </div>}
+      </section>
+      <aside className={expanded?'expanded':''}>
+        <nav className="tabs" onTouchStart={e=>touch.current=e.touches[0].clientY} onTouchEnd={e=>{
+          if(touch.current===null)return
+          const delta=e.changedTouches[0].clientY-touch.current
+          if(Math.abs(delta)>25)expand(delta<0)
+          touch.current=null
+        }}>
+          {tabs.map((name,i)=>{const Icon=icons[i];return <button key={name} aria-pressed={(monitor?'Player':tab)===name} onClick={()=>switchTab(name)}><Icon size={16}/>{name}</button>})}
+        </nav>
+        <div className="scroll" ref={tools}>
+        {monitor==='clip' && video.data && track!=null?<ClipMonitor video={video.data} track={track} time={trackTime} close={closeMonitor}/>:
+        monitor?<Monitor key={monitor} id={monitor} time={time} player={monitored} color={monitored && match[monitored.team].color} photo={photos[monitor]?.photo}
+          connections={match.source==='video'?'video':match.match_id==='3943043'?'match':undefined} select={viewPlayer}
+          onAskDraw={(marks,meta)=>annotate(marks.length?{marks,meta}:undefined)} close={closeMonitor} why={setWhy} pinned={pinned} pin={pin} risk={(id,level)=>remember(prev=>({...prev,[id]:level}))}/>:
+        tab==='Player'?loads.data?<Loads data={loads.data} separate={separate} select={separate?setSampleId:select} selected={separate?sampleId:selected}/>:loads.status:
+        tab==='Ask'?<Ask answer={answer} busy={askState==='busy'} error={askState==='error'} submit={ask} chips={chips}/>:
+        tab==='Video'?<div className="tools video-panel"><h2>{videoMoment?.title||'Video tracking'}</h2>
+          <div className="radar-slot" ref={setRadar}/>
+          {video.data && playable(video.data) && <><div className="compute"><Film size={20}/> {video.data._synthetic?'Synthetic · ':''}{video.data.frames_processed.toLocaleString('en-GB')} frames · {video.data.gpu_containers} Modal {video.data.gpu} GPUs · {+(video.data.ms/1000).toFixed(1)} s</div>
+          {video.data.timings?.chunks && <div className="video-tiles" aria-label="Video processing chunks">{video.data.timings.chunks.map((c,i)=><span key={c.chunk} style={{animationDelay:`${i*60}ms`}} title={`${c.frames} frames · ${c.total_s} s`}>{c.frames}</span>)}</div>}
+          <p>{match.source==='video'?'Match camera':'Separate tracking clip'} · {video.data.fps} fps</p></>}
+          <button onClick={()=>switchTab('Moment')}>Back to pitch <ArrowRight size={16}/></button></div>:
+        trial && moment ? <Result trial={trial} match={match} player={frame?.players.find(p=>p.id===trial.move.id)} after={after} setAfter={setAfter} reset={reset} retry={()=>run(moment.moment_id,trial.move)}/> : <div className="story" key={moment?.moment_id ?? 'play'}>
+          {featured?<><div className="eyebrow">Moment freeze <span>/ {clock(featured.t)}</span></div>
+            <motion.h1 initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>{named(featured.title,players)}</motion.h1>
+            <span className="kind">{featured.kind_label || featured.kind.replaceAll('_',' ')}</span>
+            {moment?<div className="beat-dots">
+              <span>{index+1} / {moment.beats.length}</span>
+              {moment.beats.map((_,i)=><button key={i} aria-label={`Play beat ${i+1}`} aria-pressed={i===index} onClick={()=>i===index?voice.restart():setIndex(i)}><i/></button>)}
+            </div>:<div className="await-line" role="status" aria-label="Preparing commentary"/>}
+            {chips.length>0 && <div className="chips">{chips.map(q=><button key={q} onClick={()=>ask(q)}>{q}</button>)}</div>}
+          </>:next && <button className="upcoming" aria-label="Next moment" onClick={()=>jump(next)}><SkipForward size={16}/>Next moment {next.t>time && `in ${clock(Math.ceil(next.t-time))}`}</button>}
+        </div>}
+        </div>
+        <div className="actions">
+          {videoMoment?<button className="primary" onClick={toggle}><Play/>Continue</button>:<>
+            <button className={featured && next?'':'primary'} onClick={toggle}>{playing?<Pause/>:mode==='end'?<RotateCcw/>:<Play/>}{playing?'Pause':featured?'Continue':mode==='end'?'Replay':'Play'}</button>
+            {next && !slim && <button className={featured?'primary':''} disabled={mode==='loading'} onClick={()=>jump(next)}><SkipForward/> Next moment</button>}
+          </>}
+        </div>
+      </aside>
+    </div>
+    <Timeline start={start} finish={finish} time={time} list={list} play={play} jump={jump}/>
+    {insight && <div className="ticker"><Radio size={16}/>{clock(insight.t)} &nbsp; {insight.text}</div>}
+    <footer><span>Built at Craven Cottage · Cottage Clásico '26</span><span>{match.source==='statsbomb' && !match._synthetic?'Events: StatsBomb open data · ':''}{match.source==='metrica'?'Tracking: Metrica sample data ':''}{!clip && video.data && playable(video.data) && credit(video.data)}</span></footer>
+    {why && <Why id={why} players={clip?[]:players} clip={videoMoment} close={()=>setWhy('')} trace={clip?videoMoment?.trace_url:monitor?undefined:tab==='Ask'?answer?.trace_url:moment?.trace_url}/>}
+    {kickoff && <div className="kickoff" role="dialog" aria-modal="true" aria-label="Kick off">
+      <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>
+        <h1>{match.home.name} <em>v</em> {match.away.name}</h1>
+        <button autoFocus className="primary" onClick={()=>begin(true)}><Play size={20} fill="currentColor"/>Kick off, with commentary</button>
+        <button onClick={()=>begin(false)}><VolumeX size={16}/>Watch silently</button>
+      </motion.div>
+    </div>}
+  </main>
+}
+import('./router').then(({Router})=>createRoot(document.getElementById('root')!).render(<Router app={<App/>}/>))

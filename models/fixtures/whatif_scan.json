@@ -1,0 +1,863 @@
+[
+ {
+  "label": "5s before home shot at t=2151.0",
+  "t": 2146.0,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P24",
+    "x": 96.63,
+    "y": 31.04
+   }
+  ],
+  "before": 0.1613,
+  "after": 0.1126,
+  "delta_ci95": [
+   -0.0497,
+   -0.0476
+  ],
+  "baseline": 0.2672,
+  "ms": 605,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=2306.72",
+  "t": 2303.7,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P18",
+    "x": 102.78999999999999,
+    "y": 39.47
+   }
+  ],
+  "before": 0.1861,
+  "after": 0.1628,
+  "delta_ci95": [
+   -0.0245,
+   -0.022
+  ],
+  "baseline": 0.4494,
+  "ms": 682,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=2306.72",
+  "t": 2301.7,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 103.85,
+    "y": 22.93
+   }
+  ],
+  "before": 0.0616,
+  "after": 0.0434,
+  "delta_ci95": [
+   -0.0193,
+   -0.0171
+  ],
+  "baseline": 0.1632,
+  "ms": 953,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=2151.0",
+  "t": 2148.0,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P24",
+    "x": 101.71,
+    "y": 35.9
+   }
+  ],
+  "before": 0.3056,
+  "after": 0.2885,
+  "delta_ci95": [
+   -0.0183,
+   -0.0158
+  ],
+  "baseline": 0.7265,
+  "ms": 542,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=2700.08",
+  "t": 2697.1,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 96.67,
+    "y": 9.25
+   }
+  ],
+  "before": 0.0343,
+  "after": 0.0226,
+  "delta_ci95": [
+   -0.0131,
+   -0.0102
+  ],
+  "baseline": 0.087,
+  "ms": 955,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=2147.8",
+  "t": 2144.8,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P24",
+    "x": 101.28,
+    "y": 42.63
+   }
+  ],
+  "before": 0.0748,
+  "after": 0.0648,
+  "delta_ci95": [
+   -0.0107,
+   -0.0092
+  ],
+  "baseline": 0.1979,
+  "ms": 579,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=91.56",
+  "t": 86.6,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 100.32,
+    "y": 3.29
+   }
+  ],
+  "before": 0.0238,
+  "after": 0.0141,
+  "delta_ci95": [
+   -0.0112,
+   -0.0082
+  ],
+  "baseline": 0.083,
+  "ms": 950,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=2511.68",
+  "t": 2508.7,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 88.38,
+    "y": 32.67
+   }
+  ],
+  "before": 0.0371,
+  "after": 0.0318,
+  "delta_ci95": [
+   -0.0061,
+   -0.0046
+  ],
+  "baseline": 0.1186,
+  "ms": 774,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=3960.2",
+  "t": 3955.2,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P24",
+    "x": 93.49,
+    "y": 20.61
+   }
+  ],
+  "before": 0.0235,
+  "after": 0.0185,
+  "delta_ci95": [
+   -0.0056,
+   -0.0045
+  ],
+  "baseline": 0.105,
+  "ms": 774,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=3961.28",
+  "t": 3956.3,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P24",
+    "x": 90.66,
+    "y": 19.51
+   }
+  ],
+  "before": 0.0178,
+  "after": 0.0132,
+  "delta_ci95": [
+   -0.005,
+   -0.0041
+  ],
+  "baseline": 0.0939,
+  "ms": 743,
+  "containers": 10
+ },
+ {
+  "label": "3s before away shot at t=4344.44",
+  "t": 4341.4,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P9",
+    "x": 14.739999999999998,
+    "y": 57.31
+   }
+  ],
+  "before": 0.0162,
+  "after": 0.0116,
+  "delta_ci95": [
+   -0.0054,
+   -0.0037
+  ],
+  "baseline": 0.0847,
+  "ms": 815,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=5438.28",
+  "t": 5435.3,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P26",
+    "x": 86.94,
+    "y": 13.66
+   }
+  ],
+  "before": 0.0111,
+  "after": 0.0072,
+  "delta_ci95": [
+   -0.0043,
+   -0.0034
+  ],
+  "baseline": 0.0844,
+  "ms": 900,
+  "containers": 10
+ },
+ {
+  "label": "5s before away shot at t=5361.64",
+  "t": 5356.6,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P11",
+    "x": 24.93,
+    "y": 37.57
+   }
+  ],
+  "before": 0.0124,
+  "after": 0.0091,
+  "delta_ci95": [
+   -0.0038,
+   -0.0028
+  ],
+  "baseline": 0.0861,
+  "ms": 753,
+  "containers": 10
+ },
+ {
+  "label": "3s before away shot at t=4990.2",
+  "t": 4987.2,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P9",
+    "x": 8.41,
+    "y": 54.81
+   }
+  ],
+  "before": 0.0144,
+  "after": 0.0112,
+  "delta_ci95": [
+   -0.004,
+   -0.0023
+  ],
+  "baseline": 0.0876,
+  "ms": 853,
+  "containers": 10
+ },
+ {
+  "label": "3s before away shot at t=5361.64",
+  "t": 5358.6,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P7",
+    "x": 18.14,
+    "y": 12.31
+   }
+  ],
+  "before": 0.0092,
+  "after": 0.0061,
+  "delta_ci95": [
+   -0.0039,
+   -0.0024
+  ],
+  "baseline": 0.0846,
+  "ms": 843,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=1247.6",
+  "t": 1244.6,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P22",
+    "x": 77.84,
+    "y": 14.77
+   }
+  ],
+  "before": 0.0062,
+  "after": 0.0033,
+  "delta_ci95": [
+   -0.0033,
+   -0.0023
+  ],
+  "baseline": 0.0821,
+  "ms": 1078,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=2147.8",
+  "t": 2142.8,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P24",
+    "x": 89.73,
+    "y": 49.12
+   }
+  ],
+  "before": 0.0189,
+  "after": 0.0161,
+  "delta_ci95": [
+   -0.0035,
+   -0.002
+  ],
+  "baseline": 0.0911,
+  "ms": 849,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=5438.28",
+  "t": 5433.3,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P17",
+    "x": 78.75999999999999,
+    "y": 12.02
+   }
+  ],
+  "before": 0.0038,
+  "after": 0.001,
+  "delta_ci95": [
+   -0.0031,
+   -0.0024
+  ],
+  "baseline": 0.08,
+  "ms": 998,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=2700.08",
+  "t": 2695.1,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P18",
+    "x": 81.31,
+    "y": 11.09
+   }
+  ],
+  "before": 0.0096,
+  "after": 0.007,
+  "delta_ci95": [
+   -0.0035,
+   -0.0017
+  ],
+  "baseline": 0.082,
+  "ms": 1167,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=3600.2",
+  "t": 3597.2,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P25",
+    "x": 86.06,
+    "y": 45.08
+   }
+  ],
+  "before": 0.0111,
+  "after": 0.0087,
+  "delta_ci95": [
+   -0.0028,
+   -0.002
+  ],
+  "baseline": 0.0911,
+  "ms": 792,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=385.12",
+  "t": 382.1,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 86.59,
+    "y": 13.99
+   }
+  ],
+  "before": 0.0067,
+  "after": 0.0043,
+  "delta_ci95": [
+   -0.0029,
+   -0.0019
+  ],
+  "baseline": 0.0844,
+  "ms": 781,
+  "containers": 10
+ },
+ {
+  "label": "5s before away shot at t=4990.2",
+  "t": 4985.2,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P9",
+    "x": 15.919999999999998,
+    "y": 64.25
+   }
+  ],
+  "before": 0.0062,
+  "after": 0.0038,
+  "delta_ci95": [
+   -0.0031,
+   -0.0018
+  ],
+  "baseline": 0.0746,
+  "ms": 966,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=91.56",
+  "t": 88.6,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 95.98,
+    "y": 7.58
+   }
+  ],
+  "before": 0.0156,
+  "after": 0.0134,
+  "delta_ci95": [
+   -0.0028,
+   -0.0016
+  ],
+  "baseline": 0.0861,
+  "ms": 817,
+  "containers": 10
+ },
+ {
+  "label": "5s before away shot at t=310.12",
+  "t": 305.1,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P11",
+    "x": 30.169999999999998,
+    "y": 14.56
+   }
+  ],
+  "before": 0.0067,
+  "after": 0.0046,
+  "delta_ci95": [
+   -0.0028,
+   -0.0015
+  ],
+  "baseline": 0.0751,
+  "ms": 1004,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=4916.92",
+  "t": 4913.9,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 78.78,
+    "y": 39.65
+   }
+  ],
+  "before": 0.0045,
+  "after": 0.0025,
+  "delta_ci95": [
+   -0.0023,
+   -0.0016
+  ],
+  "baseline": 0.085,
+  "ms": 949,
+  "containers": 10
+ },
+ {
+  "label": "3s before away shot at t=3010.48",
+  "t": 3007.5,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P9",
+    "x": 20.689999999999998,
+    "y": 20.61
+   }
+  ],
+  "before": 0.0054,
+  "after": 0.0038,
+  "delta_ci95": [
+   -0.0019,
+   -0.0014
+  ],
+  "baseline": 0.086,
+  "ms": 869,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=236.92",
+  "t": 233.9,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 74.0,
+    "y": 7.75
+   }
+  ],
+  "before": 0.0034,
+  "after": 0.0018,
+  "delta_ci95": [
+   -0.0018,
+   -0.0014
+  ],
+  "baseline": 0.0406,
+  "ms": 922,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=4756.44",
+  "t": 4753.4,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P17",
+    "x": 74.06,
+    "y": 43.63
+   }
+  ],
+  "before": 0.0057,
+  "after": 0.0041,
+  "delta_ci95": [
+   -0.0018,
+   -0.0012
+  ],
+  "baseline": 0.0839,
+  "ms": 961,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=3960.2",
+  "t": 3957.2,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P24",
+    "x": 88.22,
+    "y": 20.69
+   }
+  ],
+  "before": 0.013,
+  "after": 0.0115,
+  "delta_ci95": [
+   -0.0018,
+   -0.0012
+  ],
+  "baseline": 0.0921,
+  "ms": 793,
+  "containers": 10
+ },
+ {
+  "label": "5s before away shot at t=4344.44",
+  "t": 4339.4,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P9",
+    "x": 28.59,
+    "y": 45.93
+   }
+  ],
+  "before": 0.0047,
+  "after": 0.0033,
+  "delta_ci95": [
+   -0.0018,
+   -0.0008
+  ],
+  "baseline": 0.0843,
+  "ms": 967,
+  "containers": 10
+ },
+ {
+  "label": "3s before home shot at t=3961.28",
+  "t": 3958.3,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 86.48,
+    "y": 15.13
+   }
+  ],
+  "before": 0.0139,
+  "after": 0.0125,
+  "delta_ci95": [
+   -0.002,
+   -0.0008
+  ],
+  "baseline": 0.0851,
+  "ms": 832,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=1247.6",
+  "t": 1242.6,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P25",
+    "x": 71.64999999999999,
+    "y": 17.9
+   }
+  ],
+  "before": 0.0022,
+  "after": 0.0013,
+  "delta_ci95": [
+   -0.0014,
+   -0.0005
+  ],
+  "baseline": 0.0704,
+  "ms": 1044,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=385.12",
+  "t": 380.1,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 74.28999999999999,
+    "y": 7.96
+   }
+  ],
+  "before": 0.0014,
+  "after": 0.0005,
+  "delta_ci95": [
+   -0.0012,
+   -0.0006
+  ],
+  "baseline": 0.0433,
+  "ms": 916,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=236.92",
+  "t": 231.9,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P23",
+    "x": 58.769999999999996,
+    "y": 9.17
+   }
+  ],
+  "before": 0.0007,
+  "after": 0.0005,
+  "delta_ci95": [
+   -0.0004,
+   -0.0001
+  ],
+  "baseline": 0.0006,
+  "ms": 1004,
+  "containers": 10
+ },
+ {
+  "label": "3s before away shot at t=778.8",
+  "t": 775.8,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P11",
+    "x": 40.730000000000004,
+    "y": 28.16
+   }
+  ],
+  "before": 0.001,
+  "after": 0.0008,
+  "delta_ci95": [
+   -0.0003,
+   -0.0001
+  ],
+  "baseline": 0.043,
+  "ms": 1040,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=4756.44",
+  "t": 4751.4,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P25",
+    "x": 55.199999999999996,
+    "y": 32.63
+   }
+  ],
+  "before": 0.0006,
+  "after": 0.0004,
+  "delta_ci95": [
+   -0.0004,
+   0.0
+  ],
+  "baseline": 0.0032,
+  "ms": 1045,
+  "containers": 10
+ },
+ {
+  "label": "3s before away shot at t=310.12",
+  "t": 307.1,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P11",
+    "x": 27.8,
+    "y": 16.29
+   }
+  ],
+  "before": 0.0027,
+  "after": 0.0026,
+  "delta_ci95": [
+   -0.0003,
+   0.0002
+  ],
+  "baseline": 0.0826,
+  "ms": 996,
+  "containers": 10
+ },
+ {
+  "label": "5s before away shot at t=778.8",
+  "t": 773.8,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P11",
+    "x": 49.36,
+    "y": 15.55
+   }
+  ],
+  "before": 0.0003,
+  "after": 0.0005,
+  "delta_ci95": [
+   0.0,
+   0.0003
+  ],
+  "baseline": 0.0005,
+  "ms": 1046,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=4916.92",
+  "t": 4911.9,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P25",
+    "x": 68.8,
+    "y": 57.42
+   }
+  ],
+  "before": 0.0006,
+  "after": 0.0011,
+  "delta_ci95": [
+   0.0003,
+   0.0006
+  ],
+  "baseline": 0.0254,
+  "ms": 1043,
+  "containers": 10
+ },
+ {
+  "label": "5s before away shot at t=3010.48",
+  "t": 3005.5,
+  "attacking": "away",
+  "moves": [
+   {
+    "id": "#P11",
+    "x": 35.75,
+    "y": 16.08
+   }
+  ],
+  "before": 0.006,
+  "after": 0.007,
+  "delta_ci95": [
+   0.0005,
+   0.0016
+  ],
+  "baseline": 0.0494,
+  "ms": 1017,
+  "containers": 10
+ },
+ {
+  "label": "5s before home shot at t=3600.2",
+  "t": 3595.2,
+  "attacking": "home",
+  "moves": [
+   {
+    "id": "#P17",
+    "x": 88.23,
+    "y": 53.95
+   }
+  ],
+  "before": 0.0124,
+  "after": 0.0216,
+  "delta_ci95": [
+   0.0081,
+   0.0104
+  ],
+  "baseline": 0.0848,
+  "ms": 925,
+  "containers": 10
+ }
+]

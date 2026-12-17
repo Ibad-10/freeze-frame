@@ -1,0 +1,59 @@
+{
+  "audioCount": {
+    "steps": [
+      {
+        "id": "01",
+        "label": "play 3 moments through all beats, count TTS/audio",
+        "ok": true,
+        "ms": 46227,
+        "note": "beats shown=4 audio requests=3 unique=3 duplicates=[]",
+        "shot": "shots/robust-audio-01-play-3-moments-through-all-beats-count-tts-audio.png"
+      }
+    ],
+    "log": {
+      "console": [
+        "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "pageerrors": [],
+      "failed": [
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED",
+        "GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED"
+      ],
+      "bad": [
+        "404 GET http://localhost:8000/api/ch_stats",
+        "404 GET http://localhost:8000/api/ch_stats"
+      ],
+      "counts": {
+        "/api/match": 2,
+        "/api/ch_stats": 2,
+        "/api/load": 2,
+        "/api/video": 2,
+        "/api/stream": 2,
+        "/api/moment/:id": 3,
+        "/api/audio/adb07c9249c9e3fcdded.mp3": 1,
+        "/api/audio/ca6ee3f03c640ae095fc.mp3": 1,
+        "/api/audio/7419c236c36752139e93.mp3": 1
+      },
+      "requests": [
+        "1.8s GET /api/match",
+        "1.9s GET /api/ch_stats",
+        "1.9s GET /api/load",
+        "1.9s GET /api/video",
+        "1.9s GET /api/stream?from=826.9&speed=1",
+        "2.7s GET /api/moment/m_counter_press_8339",
+        "18.3s GET /api/moment/m_counter_press_10157",
+        "18.4s GET /api/audio/adb07c9249c9e3fcdded.mp3",
+        "22.4s GET /api/audio/ca6ee3f03c640ae095fc.mp3",
+        "26.8s GET /api/audio/7419c236c36752139e93.mp3",
+        "31.3s GET /api/match",
+        "31.4s GET /api/ch_stats",
+        "31.4s GET /api/load",
+        "31.4s GET /api/video",
+        "31.4s GET /api/stream?from=826.9&speed=1",
+        "32.6s GET /api/moment/m_counter_press_8339"
+      ],
+      "slow": []
+    }
+  }
+}

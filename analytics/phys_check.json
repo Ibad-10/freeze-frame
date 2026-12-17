@@ -1,0 +1,112 @@
+{
+ "players": [
+  "#P3",
+  "#P8",
+  "#P23"
+ ],
+ "pitch_m": [
+  105.0,
+  68.0
+ ],
+ "reference": "kloppy metrica parser + Shaw Savitzky-Golay velocity (window 7, order 1, 12 m/s cut), 25 fps",
+ "per_player_ref": {
+  "#P23": {
+   "distance_m": 10303.8,
+   "path_m": 10323.7,
+   "hsr_m": 917.9,
+   "sprints": 18
+  },
+  "#P3": {
+   "distance_m": 9580.6,
+   "path_m": 9616.5,
+   "hsr_m": 320.0,
+   "sprints": 6
+  },
+  "#P8": {
+   "distance_m": 11210.1,
+   "path_m": 11257.8,
+   "hsr_m": 1348.2,
+   "sprints": 20
+  }
+ },
+ "vs_parquet_build_py": {
+  "source": "data/out/ch/load_5min__metrica.parquet (build.py, 25 fps)",
+  "windows": 66,
+  "distance_m": {
+   "mean_abs_diff_m": 22.1,
+   "median_pct_diff": 0.02,
+   "total_ref": 33682.7,
+   "total_other": 33708.9,
+   "total_pct_diff": 0.08
+  },
+  "hsr_m": {
+   "mean_abs_diff_m": 2.6,
+   "median_pct_diff": 0.43,
+   "total_ref": 2723.0,
+   "total_other": 2735.3,
+   "total_pct_diff": 0.45
+  },
+  "sprints": {
+   "total_ref": 46,
+   "total_other": 46,
+   "windows_equal": 1.0,
+   "max_abs_window_diff": 0
+  }
+ },
+ "vs_clickhouse_sql_on_frames_metrica_game1": {
+  "source": "ClickHouse frames metrica_game1 (10 Hz) + load_from_url.sql load query",
+  "windows": 66,
+  "distance_m": {
+   "mean_abs_diff_m": 23.9,
+   "median_pct_diff": 0.28,
+   "total_ref": 33682.7,
+   "total_other": 33811.7,
+   "total_pct_diff": 0.38
+  },
+  "hsr_m": {
+   "mean_abs_diff_m": 4.1,
+   "median_pct_diff": 2.61,
+   "total_ref": 2723.0,
+   "total_other": 2779.2,
+   "total_pct_diff": 2.06
+  },
+  "sprints": {
+   "total_ref": 46,
+   "total_other": 37,
+   "windows_equal": 0.818,
+   "max_abs_window_diff": 3
+  }
+ },
+ "vs_clickhouse_load_5min_table_metrica_game1": {
+  "source": "ClickHouse load_5min table, match_id metrica_game1",
+  "windows": 0
+ },
+ "vs_clickhouse_sql_on_frames_metrica_g1": {
+  "source": "ClickHouse frames metrica_g1 (10 Hz) + load_from_url.sql load query",
+  "windows": 66,
+  "distance_m": {
+   "mean_abs_diff_m": 22.5,
+   "median_pct_diff": 0.05,
+   "total_ref": 33682.7,
+   "total_other": 33738.2,
+   "total_pct_diff": 0.16
+  },
+  "hsr_m": {
+   "mean_abs_diff_m": 3.0,
+   "median_pct_diff": 1.02,
+   "total_ref": 2723.0,
+   "total_other": 2758.9,
+   "total_pct_diff": 1.32
+  },
+  "sprints": {
+   "total_ref": 46,
+   "total_other": 47,
+   "windows_equal": 0.985,
+   "max_abs_window_diff": 1
+  }
+ },
+ "vs_clickhouse_load_5min_table_metrica_g1": {
+  "source": "ClickHouse load_5min table, match_id metrica_g1",
+  "windows": 0
+ }
+}

@@ -1,0 +1,25 @@
+PASS 01 landing (6666 ms) status 200 enterButton=true fps=47.9
+PASS 02 enter app (6465 ms) url=/app players=22 canvas=1
+PASS 03 live match plays (6692 ms) clock 13:51 -> 13:53; fps 59 worst 49.9 ms jank 0; syntheticLabel=false
+PASS 04 freeze at a moment (N / Next moment) (5966 ms) froze in 110 ms; clock held at 16:55; frozenText=true; fps 60
+PASS 05 beats and drawings (523 ms) beats=3 drawings=2 caption="Mainoo, Foden, and Kane all within 5 metres, closing fast.
+WHY?"
+FAIL 06 tap a drawing -> Why drawer (6720 ms) no dialog after clicking drawing; element at its centre = circle.
+PASS 07 caption Why? button -> drawer (2689 ms) sql=true verified=true langfuse=true "WHY THIS DRAWING? DISTANCE #P21-#P24-#P26 = 5.0 M Verified References: #P21 · #P24 · #P26 Computed 4.76 Claimed 5 Tolerance 0.3 CLICKHOUSE SQL SELECT round(sqrt(pow(anyIf(x, id = '#P21') - anyIf(x, id"
+PASS 08 Escape closes drawer (1115 ms) 
+PASS 09 drag a defender -> what-if (9770 ms) moved #P4; result in 7493 ms; "Moment Load Ask Video WHAT IF · #14 AYMERIC LAPORTE RESET MOVE 10,000 futures on 2 Modal GPUs L4 · 4905 ms CHANCE OF CONCEDING In the next 10 seconds 0% → 0% BE"
+PASS 10 what-if Before/After toggle (2733 ms) 
+PASS 11 load card (2288 ms) tab=true
+PASS 12 Ask the gaffer (7677 ms) answer area changed; sandbox=false
+FAIL 13 video view (3183 ms) no <video> element (tab=true); credit=false
+FAIL 14 next moment button (15068 ms) step timeout 15000ms
+FAIL 15 speed buttons 1x 4x 16x (64 ms) missing speed button 1×
+FAIL 16 keyboard Space/N/Escape/T (15693 ms) step timeout 15000ms
+FAIL 17 truth scan (776 ms) no SoccerTrack video credit
+PASS 18 final layout audit (731 ms) overflowX=false clipped=0 offscreen=0 small=0 overlaps=0 lowContrast=0
+
+1280x720: 12/18 steps passed
+request counts {"/mock/match.json":1,"/mock/moment.json":1,"/mock/whatif.json":1,"/mock/why.json":1,"/mock/video.json":1,"/mock/frames.json":1,"/api/match":2,"/api/ch_stats":14,"/api/load":2,"/api/video":2,"/api/stream":2,"/api/moment/:id":2,"/api/audio/adb07c9249c9e3fcdded.mp3":1,"/api/audio/ca6ee3f03c640ae095fc.mp3":1,"/api/player/%23P4":1,"/api/why/:id":1,"/api/whatif":1,"/api/ask":1,"/api/audio/5c9956be75657dc5c562.mp3":1}
+slow ["2560 ms GET /api/load","2599 ms GET /api/video","1878 ms GET /api/player/%23P4","6742 ms POST /api/whatif","8572 ms POST /api/ask"]
+failed ["GET http://localhost:8000/api/stream?from=826.9&speed=1 net::ERR_ABORTED"]
+console 14 pageerrors 2 failed 1 bad 14

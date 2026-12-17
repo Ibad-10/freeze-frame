@@ -1,0 +1,9 @@
+# Progress
+- 16:21 read rules + brief; inspected api imports/paths, venv versions, Modal secrets (freeze-frame-api-env, moment-pundit-api present)
+- 16:27 wrote ../deploy/modal_api.py (app freeze-frame-api, asgi web fn, py3.12 slim + pinned venv deps, secrets freeze-frame-api-env + moment-pundit-api, concurrent 50, max_containers 4, min 0, timeout 1800s) + ../deploy/warm.py; deploy snapshots api/agent/contracts/scripts/data/out/video/out into deploy/.stage first (live api/cache writes broke the first upload)
+- 16:27 deployed: https://ibad-10--freeze-frame-api-web.us-east.modal.run
+API_URL=https://ibad-10--freeze-frame-api-web.us-east.modal.run
+- 16:27 curl results: /api/health cold start 11.7 s -> data_mode=clickhouse, source=statsbomb, match 3943043, tracing on; /api/match 200 (Spain v England, 16 moments); /api/stream first 3 events = header + frames t=1340.0, 1340.4; /api/moment/m_line_gap_13520 200 in 0.6 s (cached pundit); /api/whatif 200 in 34 s cold (10,000 rollouts, 2 L4 containers, gpu_ms_total 6587, trace_url set); /api/player/P10?t=1352 200 in 2.1 s (live/series/fatigue/load_risk/forecast); CORS: Access-Control-Allow-Origin * on GET and preflight from vercel + localhost origins
+- 16:27 extra checks on Modal: /api/why 200, /api/audio mp3 200, /api/video 200, /api/load 200, /api/report 200, warm /api/whatif 2.3 s (10 L4 containers), /api/ask 12.5 s via Modal Sandbox (answer text said '0.0 metres' for top distance: the generated SQL is the ask agent's issue, not hosting)
+- 16:30 wrote ../deploy/record_demo.mjs (own vite on :5199 -> API localhost:8000 if healthy else Modal; fake cursor; moments index -> line gap -> Why -> drag defender -> what-if -> monitor/forecast -> ask -> video); first recording run
+- 16:46 redeployed Modal with latest api (ch_stats, short names); recording run 3 against local API passed all steps in 114 s but the local API restarted mid-video (page fell back to kickoff), so final takes use API_URL=Modal

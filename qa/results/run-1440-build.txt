@@ -1,0 +1,27 @@
+PASS 01 landing (6785 ms) status 200 enterButton=true fps=40.2
+PASS 02 enter app (6449 ms) kickoffGate=true url=/app players=22 canvas=1
+PASS 03 live match plays (7275 ms) clock 22:27 -> 22:30; fps 46.4 worst 150 ms jank 4; syntheticLabel=false
+PASS 04 freeze at a moment (N / Next moment) (6387 ms) froze in 65 ms; clock held at 24:15; frozenText=true; fps 60
+PASS 05 beats and drawings (1235 ms) beats=3 drawings=1 caption="GAFFER
+Kobbie Mainoo is level
+WHY?"
+FAIL 06 tap a drawing -> Why drawer (6875 ms) no dialog after clicking drawing; element at its centre = svg.pitch frozen projected
+PASS 07 caption Why? button -> drawer (2916 ms) sql=true verified=true langfuse=true "WHY THIS DRAWING? DISTANCE AYMERIC LAPORTE - ROBIN LE NORMAND = 18.6 M References: None CLICKHOUSE SQL SELECT round(sqrt(pow(anyIf(x, id = '#P4') - anyIf(x, id = '#P3'), 2) + pow(anyIf(y, id = '#P4') "
+PASS 08 Escape closes drawer (1483 ms) 
+PASS 09 drag a defender -> what-if (5952 ms) moved #P4; result in 3405 ms; "Moment Player Ask Video WHAT IF · 14 · AYMERIC LAPORTE RESET MOVE 10,000 futures on 5 Modal GPUs L4 · 1253 ms CHANCE OF CONCEDING In the next 10 seconds · model"
+PASS 10 what-if Before/After toggle (2821 ms) 
+PASS 11 load card (2610 ms) tab=true
+PASS 12 Ask the gaffer (7686 ms) answer area changed; sandbox=false
+FAIL 13 video view (2833 ms) no <video> element (tab=true); credit=false
+FAIL 14 next moment button (8268 ms) no Next moment button visible
+FAIL 15 speed buttons 1x 4x 16x (227 ms) missing speed button 1×
+FAIL 16 keyboard Space/N/Escape/T (15188 ms) step timeout 15000ms
+FAIL 17 truth scan (204 ms) no SoccerTrack video credit; no StatsBomb credit
+PASS 18 final layout audit (203 ms) overflowX=false clipped=0 offscreen=0 small=0 overlaps=0 lowContrast=0
+
+1440x900: 12/18 steps passed
+request counts {"/mock/match.json":1,"/mock/moment.json":1,"/mock/whatif.json":1,"/mock/why.json":1,"/mock/video.json":1,"/mock/frames.json":1,"/api/match":1,"/api/ch_stats":10,"/api/load":1,"/api/video":1,"/api/frame":2,"/api/stream":1,"/api/audio/f806c24d22deff25703a.mp3":1,"/api/moment/:id":1,"/api/audio/9bc80cf740be10afe31f.mp3":1,"/api/audio/2a97f38a73fbf2f66020.mp3":1,"/api/audio/917691e5fa2556c14d84.mp3":1,"/api/why/:id":1,"/api/whatif":1,"/api/ask":1,"/api/media/video/2e57b9_0_web.mp4":2}
+navigations ["16:44:09 http://localhost:4317/","16:44:16 http://localhost:4317/app"]
+slow ["2002 ms GET /api/load","2646 ms POST /api/whatif","13706 ms POST /api/ask"]
+failed ["GET http://localhost:8000/api/stream?from=1345&speed=1 net::ERR_ABORTED","GET http://localhost:8000/api/media/video/2e57b9_0_web.mp4 net::ERR_ABORTED","GET http://localhost:8000/api/media/video/2e57b9_0_web.mp4 net::ERR_ABORTED"]
+console 0 pageerrors 1 failed 3 bad 0
