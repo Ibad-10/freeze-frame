@@ -113,12 +113,12 @@ export function useVideo(soccer=false,enabled=true) {
 }
 
 type FeedProps={
+  clipRef:React.RefObject<HTMLVideoElement|null>;onMarks:(items:VideoMoment[])=>void
   video:Video;match:Match;time:number;playing:boolean;speed:number;retry:()=>void;pick:(p:Track,t:number)=>void
   track?:number;radar:HTMLElement|null;useLocal:()=>void;onTrackTime:(t:number)=>void
   ink:InkProps;freeze?:VideoMoment;onFreeze:(m?:VideoMoment)=>void;onRunning:(running:boolean)=>void;kickoff:boolean;sound:boolean
 }
-export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar,useLocal,onTrackTime,ink,freeze,onFreeze,onRunning,kickoff,sound}:FeedProps) {
-  const ref=useRef<HTMLVideoElement>(null)
+export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar,useLocal,onTrackTime,ink,freeze,onFreeze,onRunning,kickoff,sound,clipRef:ref,onMarks}:FeedProps) {
   const [overlay,show]=useState<Overlay>()
   const [loaded,ready]=useState(false)
   const [failed,fail]=useState(false)
@@ -141,16 +141,24 @@ export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar
     videoMoments(video).then(items=>{
       if(!active)return
       moments.current=items
+      onMarks(items)
       if(sound && !kickoff)for(const item of items){
         Promise.all(item.beats.map(spokenBeat)).then(beats=>{
           if(active && !fired.current.has(item.moment_id))item.beats=beats
         })
       }
     })
-    return ()=>{active=false}
-  },[video,sound,kickoff])
+    return ()=>{active=false;onMarks([])}
+  },[video,sound,kickoff,onMarks])
   useEffect(()=>{
-    if(!freeze && pausedAt.current){
+    if(freeze && ref.current){
+      fired.current.add(freeze.moment_id)
+      pausedAt.current=freeze
+      ref.current.pause()
+      ref.current.currentTime=freeze.t
+      show(frames.get(Math.round(freeze.t*video.fps)))
+      seek(freeze.t)
+    }else if(!freeze && pausedAt.current){
       pausedAt.current=undefined
       ref.current?.play().catch(()=>fail(true))
     }
@@ -176,6 +184,7 @@ export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar
         t=m.t
         onFreeze(m)
       }
+      t=pausedAt.current?.t??t
       show(frames.get(Math.round(t*video.fps)))
       seek(t)
     }
@@ -205,6 +214,7 @@ export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar
   return <div className={`footage ${freeze?'clip-freeze':''}`}>
     <div className="film" style={{aspectRatio:`${w}/${h}`}}>
       <video ref={ref} muted playsInline preload="auto" src={clipUrl(video.clip_url)}
+        onSeeked={e=>{if(!pausedAt.current)for(const m of moments.current)if(m.t>e.currentTarget.currentTime)fired.current.delete(m.moment_id)}}
         onLoadedData={()=>ready(true)} onError={()=>video.clip_url.startsWith('/video/')?fail(true):useLocal()} onPlay={()=>run(true)} onPause={()=>run(false)}/>
       {!loaded && <div className="status">Loading clip...</div>}
       <svg viewBox={`0 0 ${w} ${h}`} aria-label="Player rings" onClick={e=>{

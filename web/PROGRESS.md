@@ -34,6 +34,13 @@ Fans need to see the play, hear or read one explanation and try a different run 
 
 - 17:19 London - Multi-player Before, After and Reset passed. The responsive sweep passed at eight sizes. QA-33 plan: test unavailable insights and commentary with no observed positions, cap profile requests, and use only match events or labelled estimates. Keep a dismissed call closed after reconnect. Check the built bundle without starting a real call.
 
+- 17:22 London - QA-33 and reconnect checks passed. When the insights service is missing, the strip samples up to three outfield profiles and labels estimated positions. A dismissed call stays closed after reconnect.
+- 17:26 London - Added the first continuous 57 seconds of Metrica Game 1 from the 10 Hz exports (570 frames, 22 players, 15 passes). The excerpt stops before the first gap in ball tracking. Failed sandbox answers no longer reach the chat or speaker. Moment times stay on one line.
+- 17:28 London - The production bundle passed live.mjs, integration.mjs and check.mjs. Tested the separate build output to avoid overwriting the shared deployment build. The 1440 px video view uses the full 1053 px stage and a 340 px panel.
+- 17:31 London - Checked the inbox through 17:30. All four video markers paused and resumed at 9.5, 13.7, 20 and 24.9 seconds. Each Why drawer showed clip evidence. TypeScript and the production build passed. Vite warns about chunks over 500 kB.
+
 ## Handover
 
 `npm run dev` serves `/app` on port 5173 and tries localhost:8000 in dev. Set `VITE_API_URL` to the backend origin (no `/api`) before starting Vite or building for real data. Use `mock` or `/app?source=mock` for synthetic fixtures. Press N for a moment, T for top-down, tap a disc for Player Monitor or drag it for a simulation. Escape closes details, Space continues. Mock responses include one sample profile, one simulation and one claim. Real GPU counts come from the result. Video uses a separate clock if the main feed is StatsBomb. Unlinked tracks are not assigned to unrelated match players.
+
+The running API did not advertise commentary, live insights, matches, video moments or live start at the last check. The browser uses event or tracking captions, available profiles and bundled clips when those services are missing. Continuous spoken commentary and the spoken handoff are not verified on the real feed. The tests used fixture audio and did not start a paid call. The Metrica excerpt has no linked player history, Ask or simulations. Rebuild from source for deployment. QA reported a hosted sign-in redirect; the deployment owner needs to verify public access.

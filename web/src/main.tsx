@@ -8,7 +8,7 @@ import '@fontsource/barlow-condensed/latin-800.css'
 import '@fontsource/barlow-condensed/latin-800-italic.css'
 import '@fontsource-variable/geist'
 import './style.css'
-import { credit, frameAt, matchInfo, named, offline, momentById, playable, playerPhotos, plays, reconnect, stream, request, videoMoments } from './api'
+import { credit, frameAt, matchInfo, named, offline, momentById, playable, playerPhotos, plays, reconnect, stream, request } from './api'
 import type { Area, PlayEvent } from './api'
 import type { AskDrawMeta, AskMark } from './ask/AskPlayer'
 import type { Frame, Insight, Mark, Match, Moment, Answer, Load, Profile, Track, VideoMoment } from './api'
@@ -156,7 +156,11 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
   const next = list.find(m=>m.t>time) || list[0]
   const playing = !kickoff && mode==='play'
   const clip=tab==='Video'
-  useEffect(()=>{if(video.data)videoMoments(video.data).then(setClipMarks).catch(()=>{})},[video.data])
+  const clipRef=useRef<HTMLVideoElement>(null)
+  function seekClip(t:number){
+    if(videoMoment)freezeClip()
+    if(clipRef.current)clipRef.current.currentTime=t
+  }
   const players=frame?.players??[]
   const liveLine=useCommentary(clip?video.data?.clip||'':local?'':match.match_id,clip?trackTime:time,
     !kickoff && (clip?clipRunning && !videoMoment && (match.source!=='video'||!moment):playing && tab==='Moment'),events,clip?undefined:frame,clip?video.data:undefined)
@@ -387,7 +391,7 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
         </div>
         {slim && (playing || kickoff) && !clip && frame && <LiveStrip match={match} frame={frame} inspect={viewPlayer} jump={jump} preview={kickoff}/>}
         <div className="surface">
-          {clip ? <PanelBoundary back={()=>switchTab('Moment')}>{video.data?<FeedVideo key={video.data.clip_url} video={video.data} match={match} time={time} speed={speed} playing={playing} retry={video.retry} pick={pick} track={track} radar={radar} useLocal={video.useLocal} onTrackTime={setTrackTime} onRunning={runClip} ink={ink} freeze={videoMoment} onFreeze={freezeClip} kickoff={kickoff} sound={!voice.muted}/>:video.status}</PanelBoundary> :
+          {clip ? <PanelBoundary back={()=>switchTab('Moment')}>{video.data?<FeedVideo key={video.data.clip_url} video={video.data} match={match} time={time} speed={speed} playing={playing} retry={video.retry} pick={pick} track={track} radar={radar} useLocal={video.useLocal} onTrackTime={setTrackTime} onRunning={runClip} ink={ink} freeze={videoMoment} onFreeze={freezeClip} kickoff={kickoff} sound={!voice.muted} clipRef={clipRef} onMarks={setClipMarks}/>:video.status}</PanelBoundary> :
           frame && <Pitch match={match} frame={frame} frozen={!!moment} ink={ink} area={area} askArea={a=>{box(a);switchTab('Ask');respond(undefined)}} hint={!!moment && !trial && !monitor && tab==='Moment' && !pen} defender={moment?.beats.flatMap(b=>b.draw).find(d=>['link','line','gap'].includes(d.type))?.refs[0]}
             three={three} fallback={()=>setThree(false)} focus={focus} hover={hover}
             trial={trial} after={after} selected={selected} select={select} inspect={viewPlayer} high={high} move={m=>{if(moment){inspect('');expand(false);setTab('Moment');run(moment.moment_id,m)}}}/>}
@@ -435,9 +439,8 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
           <div className="radar-slot" ref={setRadar}/>
           {video.data && /soccertrack/i.test(credit(video.data)) && <small>SoccerTrack players are anonymised</small>}
           {video.data && playable(video.data) && <><div className="compute"><Film size={20}/> {video.data._synthetic?'Synthetic · ':''}{video.data.frames_processed.toLocaleString('en-GB')} frames · {video.data.gpu_containers} Modal {video.data.gpu} GPUs · {+(video.data.ms/1000).toFixed(1)} s</div>
-          {video.data.timings?.chunks && <div className="video-tiles" aria-label="Video processing chunks">{video.data.timings.chunks.map((c,i)=><span key={c.chunk} style={{animationDelay:`${i*60}ms`}} title={`${c.frames} frames · ${c.total_s} s`}>{c.frames}</span>)}</div>}
           <p>{match.source==='video'?'Match camera':'Separate tracking clip'} · {video.data.fps} fps</p></>}
-          <button onClick={()=>switchTab('Moment')}>Back to pitch <ArrowRight size={16}/></button></div>:
+          </div>:
         trial && moment ? <Result trial={trial} match={match} player={frame?.players.find(p=>p.id===trial.move.id)} after={after} setAfter={setAfter} reset={reset} retry={()=>run(moment.moment_id,trial.move)}/> : <div className="story" key={moment?.moment_id ?? 'play'}>
           {featured?<><div className="eyebrow">Moment freeze <span>/ {clock(featured.t)}</span></div>
             <motion.h1 initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>{named(featured.title,players)}</motion.h1>
@@ -460,7 +463,7 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
     </div>
     <div inert={kickoff}>{clip ? video.data && <Timeline local start={0} finish={Math.max(1,(video.data.overlay_frames.at(-1)?.frame??0)/video.data.fps)} time={trackTime} list={clipMarks} play={seekClip} jump={m=>freezeClip(m as VideoMoment)}/>:<Timeline local={local} start={start} finish={finish} time={time} list={list} play={play} jump={jump}/>}</div>
     {!clip && insight && <div className="ticker"><Radio size={16}/>{clock(insight.t)} &nbsp; {insight.text}</div>}
-    <footer><span>Built at Craven Cottage · Cottage Clásico '26</span><span>{match.source==='statsbomb' && !match._synthetic?'Events: StatsBomb open data · Positions reconstructed from 360 snapshots · ':''}{match.source==='metrica'?'Tracking: Metrica sample data ':''}{video.data && playable(video.data) && (!clip || beat) && credit(video.data)}</span></footer>
+    <footer><span>Built at Craven Cottage · Cottage Clásico '26</span><span>{!clip && match.source==='statsbomb' && !match._synthetic?'Events: StatsBomb open data · Positions reconstructed from 360 snapshots':''}{!clip && match.source==='metrica'?'Tracking: Metrica sample data':''}{clip && video.data && playable(video.data) && credit(video.data)}</span></footer>
     {call && <Suspense fallback={<div className="status">Opening call…</div>}><Call t={time} player={monitored?.short_name||monitored?.name||''} close={()=>phone(false)}/></Suspense>}
     {why && <Why id={why} players={clip?[]:players} clip={videoMoment} close={()=>setWhy('')} trace={clip?videoMoment?.trace_url:monitor?undefined:tab==='Ask'?answer?.trace_url:moment?.trace_url}/>}
   </main>

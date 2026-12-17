@@ -21,3 +21,4 @@
 - **Known:** the main :8000 server must restart to load agent changes made after it started (follow-ups, history, unit check). player.monitor's per-bucket cache can serve a later t's `live` block (api's file; reported). The shared ch client throws "concurrent queries in the same session" under threads (reported to api).
 - 17:13 final e2e PASS (cached 1.2 s); asked api to restart :8000; feature freeze, monitoring INBOX until 17:30
 - Not done (arrived at the freeze): drag-to-ask `area:{x0,y0,x1,y1}` + `players_in_area`. It would mean an `area` field in the request, a scene query filtered to the box, and a `zone` mark. The ElevenLabs webhook targets api's `POST /api/ask`, not this router.
+- 17:29 stopped my side servers (8011, 5198); no new inbox messages since 17:00; done

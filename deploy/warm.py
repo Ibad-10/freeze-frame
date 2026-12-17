@@ -11,5 +11,9 @@ import modal
 
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 0
 assert n in (0, 1), "only 0 or 1 warm containers are allowed"
-modal.Function.from_name("freeze-frame-api", "web").update_autoscaler(min_containers=n)
+fn = modal.Function.from_name("freeze-frame-api", "web")
+if hasattr(fn, "autoscaler"):
+    fn.autoscaler.update(min_containers=n)
+else:
+    fn.update_autoscaler(min_containers=n)
 print(f"freeze-frame-api/web min_containers={n}")

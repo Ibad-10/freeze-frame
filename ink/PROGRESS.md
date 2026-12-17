@@ -6,6 +6,7 @@
 - 17:02 Real touch input checked at 390x844 (two finger strokes, rub one out, clear the rest; page does not scroll). Eraser masks now cover only each mark's box and start one by one.
 - 17:17 17:00 INBOX rule done: `frozen` prop (nothing drawn during live play, one fade on Continue), `beatKey`, no replay on a remount, mark identity no longer includes label or points (the cause of the erase and redraw loop). guard.mjs passes. Web told in its INBOX. Final regression run: shot.mjs, touch.mjs, shot-video.mjs all pass with no console errors; `npx tsc --noEmit` reports nothing under src/ink.
 - 17:18 Looked at the layer inside the real app (`/app?source=mock`, 3D pitch, 1440x900, app-check.mjs): marks draw on the tilted pitch and change between beats (gap, then arrow and line, then badge and ring), no page errors. Screenshot: shots/app-1440x900-moment.png.
+- 17:30 No new INBOX messages since the 17:00 one. Last typecheck: 0 errors under src/ink. Stopping at 17:30 as briefed; nothing is half-edited.
 
 ## Handover
 

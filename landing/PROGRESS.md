@@ -11,6 +11,7 @@
 - 17:16 London - Final screenshots at 1440x900 and 390x844 for every section: shots/final-*.jpg, contact sheets shots/final-sheet-1440.jpg and shots/final-sheet-390.jpg. Idle frame rate headless at 1440x900: 61 fps on every chapter, the stack strip, finale and footer; 32 fps on the hero while the WebGL scene is on screen. One screenshot run caught a blank page at the bottom of the page during a dev-server reload; the re-shoot was fine.
 - 17:19 London - QA fixes (from ../qa/BUGS.md): QA-21 the trace strip now says "LLM pundit" instead of naming a model; QA-22 dim meta text raised from #6f7174 to #87898d on #0B0B0C (about 5.5:1 by my calculation, not re-measured by a tool). QA-20 (hero frame rate headless) stays open, see the 17:0x line. check.mjs: 9 of 9 pass after the change.
 - 17:24 London - Checked the nav routes end to end (call.mjs): "Call the Gaffer" on the landing opens the app with the call dialog showing (the web agent added `call=1`), and "Video" opens the app on the video tab; no page errors. Shots: shots/call-from-landing.jpg, shots/video-from-landing.jpg.
+- 17:29 London - Last pass before 17:30: no new INBOX messages since 17:10 (QA-32, the Vercel login wall, is a deploy setting and not something this lane can change). check.mjs 9 of 9 at 17:27. The router line in web/src/main.tsx is still in place. No headless browser or preview server left running from this lane.
 
 ## Handover
 

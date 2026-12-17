@@ -1,0 +1,116 @@
+[
+ {
+  "moment_id": "v_sprint_137",
+  "kind": "sprint",
+  "t": 13.7,
+  "title": "30.6 km/h sprint",
+  "beats": [
+   {
+    "say": "Look at Player 15! He's off... full tilt.",
+    "draw": [
+     {
+      "type": "ring",
+      "refs": [
+       "#P15"
+      ],
+      "why_id": "clip-speed",
+      "at_word": 3
+     }
+    ]
+   },
+   {
+    "say": "30.6 kilometres an hour. That's a proper sprint, measured from the tracking on Modal GPUs.",
+    "draw": [
+     {
+      "type": "run_arrow",
+      "refs": [
+       "#P15"
+      ],
+      "why_id": "clip-speed",
+      "at_word": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "moment_id": "v_shape_home_200",
+  "kind": "compact_block",
+  "t": 20.0,
+  "title": "Home block: 40.3 m wide, 23.3 m deep",
+  "beats": [
+   {
+    "say": "Now look at the shape of the home side. Every outfield player in one block.",
+    "draw": [
+     {
+      "type": "zone",
+      "refs": [
+       "#P9",
+       "#P13",
+       "#P14",
+       "#P16",
+       "#P17",
+       "#P18",
+       "#P19",
+       "#P20",
+       "#P21",
+       "#P24"
+      ],
+      "why_id": "clip-shape",
+      "at_word": 5
+     }
+    ]
+   },
+   {
+    "say": "40.3 metres wide, 23.3 metres deep. That's compact. Very hard to play through.",
+    "draw": [
+     {
+      "type": "line",
+      "refs": [
+       "#P9",
+       "#P13",
+       "#P14",
+       "#P16"
+      ],
+      "why_id": "clip-shape",
+      "at_word": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "moment_id": "v_sprint_249",
+  "kind": "sprint",
+  "t": 24.9,
+  "title": "32.4 km/h sprint",
+  "beats": [
+   {
+    "say": "Look at Player 10! He's off... full tilt.",
+    "draw": [
+     {
+      "type": "ring",
+      "refs": [
+       "#P10"
+      ],
+      "why_id": "clip-speed",
+      "at_word": 3
+     }
+    ]
+   },
+   {
+    "say": "32.4 kilometres an hour. That's a proper sprint, measured from the tracking on Modal GPUs.",
+    "draw": [
+     {
+      "type": "run_arrow",
+      "refs": [
+       "#P10"
+      ],
+      "why_id": "clip-speed",
+      "at_word": 0
+     }
+    ]
+   }
+  ]
+ }
+]

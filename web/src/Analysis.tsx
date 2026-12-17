@@ -15,6 +15,7 @@ export function Why({id,close,trace,players,clip}:{id:string;close:()=>void;trac
   const [error,setError] = useState(false)
   const [attempt,retry] = useState(0)
   const [step,advance]=useState(0)
+  const localClip=!!clip && ['clip-distance','clip-shape','clip-speed'].includes(id)
   useEffect(()=>{
     if(!data)return
     if(matchMedia('(prefers-reduced-motion:reduce)').matches){advance(100);return}
@@ -30,17 +31,21 @@ export function Why({id,close,trace,players,clip}:{id:string;close:()=>void;trac
   useEffect(()=>{
     let active=true
     setError(false)
-    if(id==='clip-distance')return
+    if(localClip)return
     request<Evidence>(`why/${encodeURIComponent(id)}`).then(d=>active && setData(d)).catch(()=>active && setError(true))
     return ()=>{active=false}
-  },[id,attempt])
+  },[id,attempt,localClip])
   return <dialog ref={dialog} aria-label="Drawing evidence" onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>
     <article>
-      {id==='clip-distance' && <><div className="row eyebrow">Tracking evidence<button onClick={close} aria-label="Close evidence"><X/></button></div>
-        <h2>{clip?.title}</h2><p>Camera tracks 24 and 9 at {clip?.t} seconds. The gap is the straight-line distance between their tracked positions. The arrow illustrates a possible run.</p>
-        <pre>distance = hypot(x24 - x9, y24 - y9)</pre></>}
-      {id!=='clip-distance' && <div className="row eyebrow">Why this drawing?<button aria-label="Close evidence" onClick={close}><X/></button></div>}
-      {id==='clip-distance'?null:error?<button onClick={()=>retry(attempt+1)}>Evidence unavailable · Retry</button>:!data?<p>Checking the claim...</p>:<>
+      <div className="row eyebrow">{localClip?'Tracking evidence':'Why this drawing?'}<button onClick={close} aria-label="Close evidence"><X/></button></div>
+      {localClip && clip?<>
+        <h2>{clip.title}</h2>
+        <p>Video tracking at {clip.t} seconds · {clip.beats[0].draw[0].refs.map(ref=>ref.replace('#P','P')).join(', ')}</p>
+        {id==='clip-distance'?<><p>The gap is the straight-line distance between the two defenders. The arrow illustrates a possible run.</p>
+          <pre>distance = hypot(x24 - x9, y24 - y9)</pre></>:
+          id==='clip-shape'?<p>Width is the distance across the pitch between the two widest players in the marked group. Depth is the distance from the back of the group to the front.</p>:
+          <p>The sprint speed comes from the clip's recorded moment. The live label measures displacement over roughly half a second, so the two values can differ.</p>}
+      </>:error?<button onClick={()=>retry(attempt+1)}>Evidence unavailable · Retry</button>:!data?<p>Checking the claim...</p>:<>
         {data._synthetic && <p className="notice">Synthetic {data.why_id!==id?'example · different drawing':'evidence'}</p>}
         <h2>{named(data.claim,players)}</h2>
         <p>References: {named(data.refs.join(' · '),players) || 'None'}</p>

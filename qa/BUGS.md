@@ -1,19 +1,18 @@
 # QA bugs: Moment Machine
 
-## Summary (updated 17:08)
+## Summary (updated 17:26)
 **Can a judge do the 2-minute demo?** **Yes on desktop** (1440×900 and 1280×720, real API, production build). Landing → Enter → Kick off → Spain v England plays → N freezes in under 0.1 s → beats with voice (1 audio request per line) → tap a drawing → Why drawer (numbers, tick, SQL and Langfuse under "For analysts") → drag a defender → real 10,000-rollout what-if on 10 Modal L4s in about 2–3 s → Player load card → Ask → Video tab → keys. **Phone is shakier:** a drag can open Why instead (QA-29). The ask answers are slow and sometimes wrong (QA-24). What-if effects are tiny on most moments, so use the strong demo frame.
 
 **Worst 3 open issues**
-0. **QA-32 (blocker): the hosted Vercel URL shows a Vercel login page, not the app.**
-1. QA-28: the Why drawer shows a green "Verified" on a claim with nothing measured ("Source: none"). A sharp judge would catch it.
-2. QA-24: Ask takes 9–15 s and has answered "Jordan Pickford (GK) was open" and "No players visible".
-3. QA-29: on a phone, dragging a player inside a drawing opens a full-screen Why instead of the what-if.
+1. QA-36 / QA-24: Ask shows the raw error "llm: Unterminated string starting" (also in the Gaffer caption), or wrong answers, after 8–15 s. Avoid Ask in the demo, or use a pre-tested chip.
+2. QA-33: live commentary and the Tactics cell are dead (`/api/commentary` and `/api/live_insights` 404), so the live (non-frozen) screen looks empty (QA-39, Ibad's report).
+3. QA-28: the Why drawer can show a green "Verified" on a claim with nothing measured.
 
 How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock]` (results go to `results/`, screenshots to `shots/`), and `node robust.mjs` for the robustness checks.
 
 | ID | Sev | Title | Owner | Status |
 |---|---|---|---|---|
-| QA-32 | **blocker** | Hosted URL https://freezeframe-live.vercel.app redirects to the Vercel login (Deployment Protection) | deploy owner (web / orchestrator) | open |
+| QA-32 | **blocker** | Hosted URL https://freezeframe-live.vercel.app redirects to the Vercel login (Deployment Protection) | deploy owner (web / orchestrator) | **fixed 17:26** (200; hosted sweep 13/14 at 1440×900) |
 | QA-23 | **blocker** | What-if returns the mock (31% → 12%, 40 GPUs) on the real match: model URL has `/forecast` glued on | api | **fixed 16:58** (real: 10 GPUs, about 700 ms server, about 2 s round trip) |
 | QA-01 | minor (was major) | What-if shows 0% → 0% | api / models | mostly fixed 16:58: real values now (m_line_gap_14555: Le Normand 2.35% → 2.12%, Carvajal 2.35% → 3.16%). Effects are small on most moments; demo the t=2146 frame (16.1% → 11.3% per models) |
 | QA-02 | major | Ask the gaffer returns no answer (~19 s, CORS error in browser) | api | partly fixed: answers now, but 16.8 s and wrong (see QA-24) |
@@ -39,14 +38,17 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 | QA-26 | blocker | Production build crashed on `/app` load: `ReferenceError: Cannot access 'j' before initialization` (Pitch `useLayoutEffect` deps used `projected` before its declaration) | web | **fixed 16:55** (rebuilt, 22 players, no errors) |
 | QA-27 | minor | No error boundary: one panel crash blanks the whole app | web | open |
 | QA-28 | major | Why drawer shows "Verified ✓" with Measured "—", Gaffer "—", "Source: none" (claim "…at 8.8 m/s") | api / web | open |
-| QA-29 | major | Phone: dragging a player inside a spotlight or ring opens Why instead, and the full-screen drawer then blocks the sheet | web | open |
-| QA-30 | minor | Langfuse trace link is hidden inside "For analysts: show the query" | web | open |
+| QA-29 | major | Phone: dragging a player inside a spotlight or ring opens Why instead, and the full-screen drawer then blocks the sheet | web | **fixed 17:24** (390×844 journey 16/17: drag → what-if, tap → Why) |
+| QA-30 | minor | Langfuse trace link is hidden inside "For analysts: show the query" | web | **fixed 17:24** ("Open trace · Langfuse" shown in the drawer) |
 | QA-31 | minor | `GET /api/moments?source=video` returns 404 on every session (console error) | api / web | open |
 | QA-33 | major | Live strip TACTICS stays "Waiting for data" (`/api/live_insights` 404); `/api/commentary` 404, so no live commentary | api / web | open |
 | QA-34 | minor | `/api/player/<id>` is fetched for all 22 players on every load | web | open |
 | QA-35 | info | Match picker has 3 entries ("Replay as live", "Watch clip", "Watch sample") but only one actual match (Spain v England). This matches Ibad's "only one match" | web / api | open |
 | QA-36 | major | Ask shows the raw error "llm: Unterminated string starting" / "Error in a Modal Sandbox · Exit -1" in the panel and the Gaffer caption | api / web | open |
 | QA-37 | polish | Moments drawer times wrap ("13:5 / 3") | web | open |
+| QA-38 | minor | 390×844 video view: "Back to pitch" overlaps the timeline markers; no Next moment button in video view | web | open |
+| QA-39 | major | Ibad's "UI is empty": in live (non-frozen) play at 1440, every disc is drawn faded, the Tactics cell says "Waiting for data", and the right panel collapses to tabs plus "Next moment in 00:04" | web (+ landing nav OK) | open |
+| QA-40 | polish | Match picker lists "Replay as live" twice on the hosted build | web | open |
 | QA-20 | minor | Landing hero 3D runs at 30–47 fps at 1440×900 (worst frame 117 ms) | landing | open |
 | QA-21 | minor | Landing trace strip says "Claude pundit", but the live pundit is Mistral | landing | open |
 | QA-22 | polish | Landing 12–13 px meta text has 3.9:1 contrast | landing | open |
@@ -223,3 +225,7 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 | ClickHouse ticker | works ("64.7K rows/s · 119 ms") |
 | Langfuse links | present in the Ask answer and the what-if ("Open trace · Langfuse"); the Why drawer link sits inside "For analysts" (QA-30) |
 | Hosted Vercel URL | **blocker**: Vercel login wall (QA-32) |
+
+### Hosted sweep 17:27 (https://freezeframe-live.vercel.app, API on Modal, 1440×900): 13/14
+Works: landing → app, nav, kick-off audio (3 requests / 8 s), match picker (4 entries, one match), 10 moment markers, freeze + ink + caption, **tap drawing → Why with numbers (25.13 m measured), verified, SQL and Langfuse link**, what-if (10,000 futures on 9 L4s, 1,279 ms), Ask (sandbox 1,622 ms, exit 0, "View code", Langfuse link), Call the Gaffer dialog, video (plays, pauses, 42 track rings), ClickHouse ticker.
+Still wrong: Ask answer to the chip "What if Guehi steps inside?" is **"Guehi is not on"** (15 s), though Guehi is in the moment's caption (QA-24). `/api/live_insights` and `/api/moments?source=video` return 404 on the hosted API too (QA-33, QA-31). The player monitor shows no fatigue or forecast text for #P10. Shots: `shots/sweep-vercel-1440x900-*.png`.

@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Freeze Frame | How it works</title>
+<style>body{margin:0;background:#0B0B0C;color:#fff;font:16px/1.55 system-ui,sans-serif}main{max-width:1100px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:clamp(36px,6vw,64px);margin:0;letter-spacing:-.02em;text-transform:uppercase;font-style:italic}h1 span{color:#CC0000}
+.lede{color:#bbb;max-width:70ch;font-size:18px}h2{margin-top:48px;border-bottom:2px solid #CC0000;display:inline-block;padding-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid #ffffff1f;vertical-align:top}th{color:#aaa;font-weight:600}
+.mermaid{background:#141416;border:1px solid #ffffff1f;border-radius:12px;padding:20px;overflow:auto}a{color:#fff}nav{display:flex;gap:20px;margin-bottom:32px}
+footer{margin-top:60px;color:#888;font-size:13px}</style></head><body><main>
+<nav><a href="/">Freeze Frame</a><a href="/app">Live match</a><a href="/app?view=video">Video</a><a href="https://github.com/Ibad-10/freeze-frame">Code</a></nav>
+<h1><span>//</span> How Freeze Frame works</h1>
+<p class="lede">Insight at the speed of the match. A live commentator calls the play, the picture freezes on the moments that matter, and the Gaffer explains them out loud while ink draws on the pitch. Every number comes from a ClickHouse query and is checked before it is spoken.</p>
+<section><h2>Architecture</h2><pre class='mermaid'>flowchart LR
+  subgraph Data
+    SB[StatsBomb events + 360] --&gt; CH[(ClickHouse Cloud)]
+    MET[Metrica tracking] --&gt; CH
+    VID[Match video] --&gt; GPU1[Modal L4: detect + track + homography] --&gt; CH
+  end
+  subgraph Modal
+    API[FastAPI on Modal&lt;br/&gt;freeze-frame-api]
+    MC[GPU Monte Carlo&lt;br/&gt;pitch control, what-if, forecast]
+    LLM[Model APIs&lt;br/&gt;DeepSeek V4.1 Flash]
+    SBX[Modal Sandbox&lt;br/&gt;agent-written code]
+  end
+  CH &lt;--&gt; API
+  API --&gt; MC
+  API --&gt; LLM
+  API --&gt; SBX
+  API --&gt; EL[ElevenLabs&lt;br/&gt;v3 Gaffer, Flash commentary]
+  API --&gt; LF[Langfuse traces]
+  LF --&gt; CH
+  WEB[Web app on Vercel&lt;br/&gt;React, three.js, rough.js] &lt;--&gt; API
+  CALL[ElevenLabs voice agent] --&gt;|webhook tools| API
+  WEB --- CALL
+</pre></section><section><h2>One moment, end to end</h2><pre class='mermaid'>sequenceDiagram
+  participant W as Web (replay clock)
+  participant A as API (Modal)
+  participant C as ClickHouse
+  participant M as Model APIs
+  participant V as Verifier
+  participant E as ElevenLabs
+  W-&gt;&gt;A: GET /api/commentary (60 s ahead)
+  A-&gt;&gt;C: events in window
+  A-&gt;&gt;E: Flash TTS (cached)
+  W-&gt;&gt;A: moment reached, GET /api/moment/{id}
+  A-&gt;&gt;C: frames + freeze at t
+  A-&gt;&gt;M: pundit script with facts
+  M--&gt;&gt;A: beats + draws (at_word)
+  A-&gt;&gt;V: check every number with SQL
+  V-&gt;&gt;C: recompute
+  A-&gt;&gt;E: v3 TTS with word timestamps
+  A--&gt;&gt;W: beats, audio, word_times, draws
+  W-&gt;&gt;W: freeze, play voice, ink on each word
+</pre></section><section><h2>Langfuse traces</h2><pre class='mermaid'>flowchart TD
+  T[moment.analyze · agent] --&gt; R[ch.query · retriever]
+  T --&gt; P[model.pitch_control · tool]
+  T --&gt; G[llm.pundit · generation]
+  T --&gt; V[verifier · guardrail]
+  V --&gt; S[score: verified 0/1]
+  Q[ask.player · agent] --&gt; SQ[query_clickhouse · tool]
+  Q --&gt; SB[run_python · Modal Sandbox]
+  C[commentary · tts]
+</pre></section><section><h2>What you can do</h2><table><thead><tr><th>Feature</th><th>What the fan sees</th><th>How it works</th></tr></thead><tbody><tr><td>Live commentary</td><td>Play-by-play voice and captions during the replay: &quot;Walker... finds Foden. Cleared by Laporte.&quot;</td><td>Lines built from StatsBomb events in ClickHouse (passes, carries, pressures, shots). ElevenLabs Flash v2.5. On video, built from GPU tracking: ball carrier, speed, nearest presser</td></tr><tr><td>Freeze and explain</td><td>The play stops, the Gaffer explains with feeling, and ink draws on each spoken word</td><td>Moment detectors in SQL and pandas. The pundit script comes from the Modal Model APIs model (DeepSeek V4.1 Flash) and from Mistral. A verifier checks every number against ClickHouse. ElevenLabs v3 voice with word timestamps drives the ink</td></tr><tr><td>Telestrator ink</td><td>Rings, the defensive line, gap brackets with metres, run arrows, zones</td><td>rough.js marks with a word clock. On video, a pitch-to-pixel homography (about 1 px error)</td></tr><tr><td>What if</td><td>Drag one or more defenders and get &quot;+42 m² of space won&quot; and the chance of conceding</td><td>10,000 Monte Carlo futures over Spearman pitch control on Modal L4 GPUs (up to 20 containers), with common random numbers and a 95% interval</td></tr><tr><td>Player Monitor</td><td>Tap a player: photo, live speed, distance, high-speed running, sprints, a 15-minute fatigue forecast, load risk, and a pass network</td><td>ClickHouse window queries over 1.3M frames. Fatigue is high-speed running against the player&#x27;s own first 15 minutes. Forecast by GPU Monte Carlo. Load is labelled &quot;from tracking, not a medical assessment&quot;</td></tr><tr><td>Live strip</td><td>Tactics, fatigue and load always visible during play</td><td>Fresh numbers polled from the API as the replay clock moves</td></tr><tr><td>Ask</td><td>A chat thread with the Gaffer about any player or moment</td><td>A tool-using agent writes SQL and Python and runs it in a **Modal Sandbox**. Answers carry the code, the numbers and a Langfuse trace</td></tr><tr><td>Call the Gaffer</td><td>A live voice call. Ask anything and he answers with real numbers</td><td>ElevenLabs Agent with webhook tools for match overview, ask_match_data and run_what_if, served by our Modal API</td></tr><tr><td>Video</td><td>Real footage tracked on GPUs, with speed pills, a mini radar, voiced moments (sprints, a line gap, team shape) and ink on the video</td><td>YOLO person detection on Modal L4 fanned out over chunks, tracking, team clustering and homography. Rows streamed into ClickHouse</td></tr></tbody></table></section><section><h2>Models and services</h2><table><thead><tr><th>Job</th><th>Model or service</th></tr></thead><tbody><tr><td>Pundit scripts, verifier, Ask agent</td><td>Modal Model APIs (DeepSeek V4.1 Flash), Mistral medium</td></tr><tr><td>Gaffer voice</td><td>ElevenLabs eleven_v3, voice &quot;Nathaniel&quot; (British live football commentator)</td></tr><tr><td>Live commentary voice</td><td>ElevenLabs eleven_flash_v2_5, same voice</td></tr><tr><td>Voice call</td><td>ElevenLabs Agents (eleven_flash_v2) with webhook tools into our API</td></tr><tr><td>Pitch control, what-if, fatigue forecast, substitution simulation</td><td>Our own vectorised array code on Modal L4 GPUs</td></tr><tr><td>Player detection on video</td><td>YOLO11x person detector on Modal L4, recall 0.97 on SoccerTrack</td></tr><tr><td>Agent-written code</td><td>Modal Sandboxes</td></tr><tr><td>Storage and live queries</td><td>ClickHouse Cloud</td></tr><tr><td>Tracing</td><td>Langfuse (traces synced back into ClickHouse)</td></tr></tbody></table></section><section><h2>ClickHouse schema</h2><table><thead><tr><th>Table</th><th>Engine</th><th>Rows</th><th>Order by</th><th>What</th></tr></thead><tbody><tr><td>frames</td><td>MergeTree</td><td>3.96M</td><td>match_id, t, id</td><td>Player and ball positions in metres (Euro 2024 final, Metrica Game 1, video)</td></tr><tr><td>metrica_raw</td><td>MergeTree</td><td>3.28M</td><td>side, id, frame</td><td>Raw 25 Hz Metrica tracking</td></tr><tr><td>freeze</td><td>MergeTree</td><td>47K</td><td>match_id, t, id</td><td>StatsBomb 360 freeze-frames</td></tr><tr><td>events</td><td>MergeTree</td><td>5K</td><td>match_id, t, id</td><td>Passes, carries, shots, pressures and more</td></tr><tr><td>load_5min</td><td>MergeTree</td><td>447</td><td>match_id, t, id</td><td>Distance and high-speed running per player per 5 minutes</td></tr><tr><td>moments</td><td>MergeTree</td><td>16</td><td>match_id, t, id</td><td>Detected moments with facts</td></tr><tr><td>player_names</td><td>ReplacingMergeTree</td><td>29</td><td>match_id, id</td><td>Known names (Rodri, Lamine Yamal)</td></tr><tr><td>video_frames, video_progress</td><td>MergeTree</td><td>streaming</td><td>match_id, t, id</td><td>GPU tracking rows, streamed chunk by chunk</td></tr><tr><td>draw_log, ask_log</td><td>MergeTree</td><td>grows</td><td></td><td>Every ink mark and every question</td></tr><tr><td>lf_traces, lf_observations, lf_scores</td><td>ReplacingMergeTree</td><td>44K</td><td>trace_id, id</td><td>Langfuse traces synced back into ClickHouse (scripts/langfuse_to_clickhouse.py)</td></tr></tbody></table></section>
+<footer>Built at Craven Cottage · Cottage Clásico '26 · StatsBomb open data · Metrica · SoccerTrack v2 (CC BY 4.0)</footer>
+</main><script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';mermaid.initialize({startOnLoad:true,theme:'dark'});</script></body></html>

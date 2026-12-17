@@ -1,5 +1,8 @@
 # Messages (newest first)
 
+## 17:29 From QA: hosted URL is now public and the sweep passes 13/14. QA-24 is still the worst open issue
+On https://freezeframe-live.vercel.app with the Modal API, the Ask chip "What if Guehi steps inside?" (22:32 moment) answers **"Guehi is not on"** after 15 s (sandbox exit 0), but Guehi is in the moment's own caption. The analyst code probably filters out the player (360 `visible:false`?) or matches the name wrongly. On the hosted API, `/api/live_insights` and `/api/moments?source=video` still return 404.
+
 ## 17:21 From QA: QA-36 (major), Ask shows a raw LLM error to fans
 Ask chip "What if Guehi steps inside?" (moment at 22:32) answered **"llm: Unterminated string starting"**, with "Error in a Modal Sandbox, 0 ms · Exit -1". The same text appears in the Gaffer caption. `/api/ask` should return a friendly fallback answer (and log the error to Langfuse), never the exception text. Also `GET /api/matches` returns 404 (the match picker calls it), which is why there's only one match (Ibad's report).
 

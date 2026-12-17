@@ -1,0 +1,2 @@
+## 17:29 From QA: hosted URL is now public and the sweep passes 13/14. QA-24 is still the worst open issue
+On https://freezeframe-live.vercel.app with the Modal API, the Ask chip "What if Guehi steps inside?" (22:32 moment) answers **"Guehi is not on"** after 15 s (sandbox exit 0), but Guehi is in the moment's own caption. The analyst code probably filters out the player (360 `visible:false`?) or matches the name wrongly. On the hosted API, `/api/live_insights` and `/api/moments?source=video` still return 404.

@@ -110,6 +110,10 @@ export async function videoMoments(video:Video):Promise<VideoMoment[]> {
       {type:'run_arrow',refs:[`#P${runner.track_id}`],points:[[a.x-8,runner.y]],at_word:6,why_id}]}
   ]}]
   // FeedVideo prewarms these through spokenBeat only after sound is enabled.
+  try{
+    const extra=await fetch('/video/moments.json').then(r=>r.json()) as VideoMoment[]
+    built.push(...extra); built.sort((a,b)=>a.t-b.t)
+  }catch{ /* only the line-gap moment */ }
   return built
 }
 export type Video = {clip?:string;clip_url:string;fps:number;gpu?:string;gpu_containers:number;frames_processed:number;ms:number;status:string;overlay_frames:Overlay[];width?:number;height?:number;_synthetic?:boolean;team_colors?:Record<Side,string>;label?:string;timings?:{chunks?:{chunk:number;frames:number;total_s:number}[]}}
