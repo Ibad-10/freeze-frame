@@ -1,7 +1,7 @@
 # QA bugs: Moment Machine
 
-## Summary (updated 17:32)
-**Can a judge do the 2-minute demo?** **Yes on desktop, locally and on the hosted URL (now public)** (1440×900 and 1280×720, real API, production build). Landing → Enter → Kick off → Spain v England plays → N freezes in under 0.1 s → beats with voice (1 audio request per line) → tap a drawing → Why drawer (numbers, tick, SQL and Langfuse under "For analysts") → drag a defender → real 10,000-rollout what-if on 10 Modal L4s in about 2–3 s → Player load card → Ask → Video tab → keys. **Phone is shakier:** a drag can open Why instead (QA-29). The ask answers are slow and sometimes wrong (QA-24). What-if effects are tiny on most moments, so use the strong demo frame.
+## Summary (updated 17:37, final)
+**Can a judge do the 2-minute demo?** **Yes on desktop, locally and on the hosted URL (now public)** (1440×900 and 1280×720, real API, production build). Landing → Enter → Kick off → Spain v England plays → N freezes in under 0.1 s → beats with voice (1 audio request per line) → tap a drawing → Why drawer (measured number, tick, SQL, Langfuse link) → drag a defender → real 10,000-rollout what-if on 10 Modal L4s in about 2–3 s → Player load card → Ask → Video tab → keys. The phone (390×844) journey passes 16/17 (QA-29 is fixed). Ask answers are slow and often wrong (QA-24). On the hosted build, a redeploy mid-session can blank the app (QA-41). What-if effects are tiny on most moments, so use the strong demo frame.
 
 **Worst 3 open issues**
 1. QA-36 / QA-24: Ask shows the raw error "llm: Unterminated string starting" (also in the Gaffer caption), or wrong answers, after 8–15 s. Avoid Ask in the demo, or use a pre-tested chip.
@@ -239,3 +239,6 @@ Still wrong: Ask answer to the chip "What if Guehi steps inside?" is **"Guehi is
 
 ### Hosted sweep 17:30, 390×844: 11/14
 Same passes as desktop (landing, nav, kick-off audio, moments, freeze, Why with Langfuse, what-if, Ask runs in the sandbox). Fails: the monitor has no fatigue or forecast text; Ask answers "Guehi is not visible" (QA-24); Gaffer → blank app (QA-41), which blocked the video and ticker checks.
+
+### Final hosted retest 17:38 (1440×900): 12/14
+It matches the 17:27 run. The open items are QA-24 (Ask "Guehi is not on…", wrong), the monitor without fatigue or forecast text, and the ClickHouse ticker text not found after the video view. No page errors in this run.

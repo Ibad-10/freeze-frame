@@ -1,0 +1,258 @@
+{
+  "vp": "1440x900",
+  "base": "https://freezeframe-live.vercel.app",
+  "matches": [
+    "REPLAY AS LIVE",
+    "REPLAY AS LIVE",
+    "WATCH CLIP",
+    "WATCH SAMPLE"
+  ],
+  "kinds": {
+    "counter_press": 5,
+    "line_gap": 2,
+    "rest_defence": 1,
+    "other": 2
+  },
+  "monitor": {
+    "photo": true,
+    "fatigue": false,
+    "load": true,
+    "forecast": false,
+    "connections": true
+  },
+  "steps": [
+    {
+      "id": "01",
+      "label": "landing -> app",
+      "ok": true,
+      "ms": 6720,
+      "note": "works",
+      "shot": "shots/sweep-vercel-final-1440x900-01-landing-app.png"
+    },
+    {
+      "id": "02",
+      "label": "nav bar",
+      "ok": true,
+      "ms": 1453,
+      "note": "nav: FREEZE\nFRAME / Live\nmatch / Video / How it works",
+      "shot": "shots/sweep-vercel-final-1440x900-02-nav-bar.png"
+    },
+    {
+      "id": "03",
+      "label": "kick-off with commentary (audio)",
+      "ok": true,
+      "ms": 9489,
+      "note": "audio/commentary requests in 8 s: 3; voice ui=\"COMMENTARY\"",
+      "shot": "shots/sweep-vercel-final-1440x900-03-kick-off-with-commentary-audio-.png"
+    },
+    {
+      "id": "04",
+      "label": "live strip (tactics/fatigue/load risk)",
+      "ok": true,
+      "ms": 5245,
+      "note": "no strip found",
+      "shot": "shots/sweep-vercel-final-1440x900-04-live-strip-tactics-fatigue-load-risk-.png"
+    },
+    {
+      "id": "05",
+      "label": "match picker",
+      "ok": true,
+      "ms": 2493,
+      "note": "4 options: REPLAY AS LIVE | REPLAY AS LIVE | WATCH CLIP | WATCH SAMPLE",
+      "shot": "shots/sweep-vercel-final-1440x900-05-match-picker.png"
+    },
+    {
+      "id": "06",
+      "label": "moments of every kind",
+      "ok": true,
+      "ms": 35149,
+      "note": "10 markers {\"counter_press\":5,\"line_gap\":2,\"rest_defence\":1,\"other\":2} | counter_press: drawings=1 title=\"SPAIN EXPLOIT ENGLAND’S BACK-LINE GAP\" | line_gap: drawings=1 title=\"SPAIN EXPLOIT ENGLAND’S BACK-LINE GAP\" | rest_defence: drawings=1 title=\"SPAIN EXPLOIT ENGLAND’S BACK-LINE GAP\" | other: drawings=1 title=\"SPAIN EXPLOIT ENGLAND’S BACK-LINE GAP\"",
+      "shot": "shots/sweep-vercel-final-1440x900-06-moments-of-every-kind.png"
+    },
+    {
+      "id": "07",
+      "label": "freeze with Gaffer voice and ink",
+      "ok": true,
+      "ms": 7133,
+      "note": "ink=1 why-targets=1 new audio=0 caption=\"GAFFER There’s a 25.1-metre hole between Stones and Guehi. WHY?\"",
+      "shot": "shots/sweep-vercel-final-1440x900-07-freeze-with-gaffer-voice-and-ink.png"
+    },
+    {
+      "id": "08",
+      "label": "tap a drawing -> Why + Langfuse link",
+      "ok": true,
+      "ms": 4293,
+      "note": "verified=true sql=true langfuseLinks=1 \"WHY THIS DRAWING? DISTANCE JOHN STONES - MARC GUEHI = 25.1 M References: John Stones · Marc Guehi 25.13 m Measured Gaffe\"",
+      "shot": "shots/sweep-vercel-final-1440x900-08-tap-a-drawing-why-langfuse-link.png"
+    },
+    {
+      "id": "09",
+      "label": "what-if drag",
+      "ok": true,
+      "ms": 8535,
+      "note": "hint=\"Freeze Frame | Matchday\n    \n    \n    \n \" moved #P3 in 7297 ms dialogOpened=0 | 10,000 futures on 10 Modal GPUs L4 · 1012 ms CONTROL IN THE DEFENSIVE THIRD → m² 0 m² of space won BEFORE AFTER Change (model estimate): 0.0 pts · 95% interval -0.0 pts to 0.0 pts 95% interval: 0% to ",
+      "shot": "shots/sweep-vercel-final-1440x900-09-what-if-drag.png"
+    },
+    {
+      "id": "10",
+      "label": "tap a player -> monitor",
+      "ok": false,
+      "ms": 5279,
+      "note": "MISSING in monitor: fatigue, forecast",
+      "shot": "shots/sweep-vercel-final-1440x900-10-tap-a-player-monitor.png"
+    },
+    {
+      "id": "11",
+      "label": "Ask: chip + follow-up",
+      "ok": true,
+      "ms": 15909,
+      "note": "chip=true 12911 ms follow-up chips=2 | ASK THE GAFFER CALL THE GAFFER · TALK LIVE What if Guehi steps inside? Guehi is not on Ran in a Modal Sandbox, 1563 ms · Exit 0 View code Open trace · Langfuse What if Guehi steps inside? Can Walker cover the gap? CONTIN",
+      "shot": "shots/sweep-vercel-final-1440x900-11-ask-chip-follow-up.png"
+    },
+    {
+      "id": "12",
+      "label": "Call the Gaffer",
+      "ok": true,
+      "ms": 3950,
+      "note": "dialog=1 \"ELEVENLABS CALL THE GAFFER Start a voice call using your microphone. The Gaffer receives the match clock and selected player. START CALL\" (mic not granted in headless)",
+      "shot": "shots/sweep-vercel-final-1440x900-12-call-the-gaffer.png"
+    },
+    {
+      "id": "13",
+      "label": "video view: play / pause / ink / track tap",
+      "ok": true,
+      "ms": 9781,
+      "note": "play {\"t\":4.29,\"paused\":false,\"ready\":4,\"err\":null} -> {\"t\":6.34,\"paused\":false}; after pause {\"t\":6.46,\"paused\":true}; track rings=42 ink=0 trackTap=\"\"",
+      "shot": "shots/sweep-vercel-final-1440x900-13-video-view-play-pause-ink-track-tap.png"
+    },
+    {
+      "id": "14",
+      "label": "ClickHouse ticker",
+      "ok": false,
+      "ms": 799,
+      "note": "BROKEN: ticker \"undefined\"",
+      "shot": "shots/sweep-vercel-final-1440x900-14-clickhouse-ticker.png"
+    }
+  ],
+  "log": {
+    "console": [
+      "[error] Failed to load resource: the server responded with a status of 404 ()",
+      "[error] Failed to load resource: the server responded with a status of 404 ()",
+      "[error] Failed to load resource: the server responded with a status of 404 ()",
+      "[error] Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "pageerrors": [],
+    "failed": [
+      "GET https://ibad-10--freeze-frame-api-web.us-east.modal.run/api/stream?from=1345&speed=1 net::ERR_ABORTED"
+    ],
+    "bad": [
+      "404 GET https://ibad-10--freeze-frame-api-web.us-east.modal.run/api/live_insights?match_id=3943043&t=1345",
+      "404 GET https://ibad-10--freeze-frame-api-web.us-east.modal.run/api/live_insights?match_id=3943043&t=1350",
+      "404 GET https://ibad-10--freeze-frame-api-web.us-east.modal.run/api/matches",
+      "404 GET https://ibad-10--freeze-frame-api-web.us-east.modal.run/api/moments?source=video"
+    ],
+    "counts": {
+      "/mock/match.json": 1,
+      "/mock/moment.json": 1,
+      "/mock/whatif.json": 1,
+      "/mock/why.json": 1,
+      "/mock/video.json": 1,
+      "/mock/frames.json": 1,
+      "/api/match": 1,
+      "/api/ch_stats": 20,
+      "/api/load": 1,
+      "/api/video": 1,
+      "/api/frame": 1,
+      "/api/live_insights": 2,
+      "/api/player/%23P3": 1,
+      "/api/player/%23P2": 1,
+      "/api/player/%23P22": 1,
+      "/api/commentary": 3,
+      "/api/stream": 1,
+      "/api/audio/f9adeb930114b43e62c9.mp3": 1,
+      "/api/audio/f806c24d22deff25703a.mp3": 1,
+      "/api/matches": 1,
+      "/api/audio/5c9956be75657dc5c562.mp3": 1,
+      "/api/why/:id": 1,
+      "/api/whatif": 1,
+      "/api/player/%23P1": 1,
+      "/api/player/%23P1/ask/suggest": 1,
+      "/api/ask": 1,
+      "/api/moments": 1,
+      "/api/media/video/2e57b9_0_web.mp4": 1,
+      "/api/ask/speak": 8,
+      "/api/audio/5eaef89266330957fe32.mp3": 1,
+      "/api/audio/b3b871911eb309bbe0b3.mp3": 1
+    },
+    "requests": [
+      "2.6s GET /mock/match.json",
+      "2.6s GET /mock/moment.json",
+      "2.6s GET /mock/whatif.json",
+      "2.6s GET /mock/why.json",
+      "2.6s GET /mock/video.json",
+      "3.6s GET /mock/frames.json",
+      "4.9s GET /api/match",
+      "5.5s GET /api/ch_stats",
+      "5.5s GET /api/load",
+      "5.5s GET /api/video",
+      "5.5s GET /api/frame?t=1345.0",
+      "5.9s GET /api/live_insights?match_id=3943043&t=1345",
+      "6.7s GET /api/player/%23P3?t=1345",
+      "6.7s GET /api/player/%23P2?t=1345",
+      "6.7s GET /api/player/%23P22?t=1345",
+      "9.8s GET /api/commentary?match_id=3943043&from_t=1320&to_t=1380",
+      "10.1s GET /api/stream?from=1345&speed=1",
+      "10.7s GET /api/ch_stats",
+      "14.0s GET /api/audio/f9adeb930114b43e62c9.mp3",
+      "15.3s GET /api/live_insights?match_id=3943043&t=1350",
+      "15.3s GET /api/commentary?match_id=3943043&from_t=1350&to_t=1410",
+      "15.9s GET /api/ch_stats",
+      "19.2s GET /api/audio/f806c24d22deff25703a.mp3",
+      "21.1s GET /api/ch_stats",
+      "24.5s GET /api/matches",
+      "24.7s GET /api/audio/5c9956be75657dc5c562.mp3",
+      "26.9s GET /api/ch_stats",
+      "31.9s GET /api/ch_stats",
+      "37.2s GET /api/ch_stats",
+      "42.4s GET /api/ch_stats",
+      "47.6s GET /api/ch_stats",
+      "52.8s GET /api/ch_stats",
+      "58.1s GET /api/ch_stats",
+      "63.3s GET /api/ch_stats",
+      "69.2s GET /api/ch_stats",
+      "69.4s GET /api/why/w_line_gap_13520_2a_eebe13",
+      "73.8s POST /api/whatif",
+      "74.2s GET /api/ch_stats",
+      "79.4s GET /api/ch_stats",
+      "82.3s GET /api/player/%23P1?t=1352.0",
+      "82.8s GET /api/player/%23P1/ask/suggest?t=1352.0",
+      "84.7s GET /api/ch_stats",
+      "88.3s POST /api/ask",
+      "89.9s GET /api/ch_stats",
+      "95.1s GET /api/ch_stats",
+      "100.3s GET /api/ch_stats",
+      "105.5s GET /api/ch_stats",
+      "107.3s GET /api/moments?source=video",
+      "107.3s GET /api/media/video/2e57b9_0_web.mp4",
+      "107.5s POST /api/ask/speak",
+      "107.5s POST /api/ask/speak",
+      "107.5s POST /api/ask/speak",
+      "107.5s POST /api/ask/speak",
+      "107.5s POST /api/ask/speak",
+      "107.5s POST /api/ask/speak",
+      "107.5s POST /api/ask/speak",
+      "107.5s POST /api/ask/speak",
+      "108.1s GET /api/commentary?match_id=2e57b9_0&from_t=0&to_t=60",
+      "108.3s GET /api/audio/5eaef89266330957fe32.mp3",
+      "112.7s GET /api/audio/b3b871911eb309bbe0b3.mp3"
+    ],
+    "slow": [
+      "1909 ms POST /api/whatif",
+      "12814 ms POST /api/ask"
+    ],
+    "navs": [
+      "17:34:33 https://freezeframe-live.vercel.app/",
+      "17:34:36 https://freezeframe-live.vercel.app/app?view=live"
+    ]
+  }
+}

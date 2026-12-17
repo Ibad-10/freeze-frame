@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, CircleHelp, Crosshair, Ellipsis, Film, MessageCircle, Pause, Pencil, Phone, Play, Radio, RotateCcw, SkipForward, UserRound, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, CircleHelp, Cpu, Crosshair, Ellipsis, Film, MessageCircle, Pause, Pencil, Phone, Play, Radio, RotateCcw, SkipForward, UserRound, Volume2, VolumeX } from 'lucide-react'
 import * as Popover from '@radix-ui/react-popover'
 import { motion, MotionConfig } from 'motion/react'
 import '@fontsource/barlow-condensed/latin-800.css'
@@ -355,7 +355,7 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
           {!local && <><button className="mobile-only" aria-pressed={tab==='Player'||!!monitor} onClick={()=>switchTab('Player')}><UserRound size={16}/>Player</button>
           <button className="mobile-only" aria-pressed={tab==='Ask'} onClick={()=>switchTab('Ask')}><MessageCircle size={16}/>Ask</button>
           <button className="mobile-only" onClick={()=>phone(true)}><Phone size={16}/>Gaffer</button></>}
-          <a href="/#story">How it works</a>
+          <a href="/how.html" className="tech-link" style={{display:"inline-flex",alignItems:"center",gap:6}}><Cpu size={16}/>Under the hood</a>
         </nav>
       </div>
       {clip?<div className="score"><strong>Video</strong><time>{clock(trackTime)}</time></div>:<div className="score">
