@@ -11,7 +11,7 @@ function category(m:Mark) {
   return 'Defence'
 }
 
-export function Timeline({start,finish,time,list,play,jump}:{start:number;finish:number;time:number;list:Mark[];play:(t:number)=>void;jump:(m:Mark)=>void}) {
+export function Timeline({start,finish,time,list,play,jump,local}:{start:number;finish:number;time:number;list:Mark[];play:(t:number)=>void;jump:(m:Mark)=>void;local?:boolean}) {
   const track=useRef<HTMLDivElement>(null)
   const dialog=useRef<HTMLDialogElement>(null)
   const [width,measure]=useState(0)
@@ -53,7 +53,7 @@ export function Timeline({start,finish,time,list,play,jump}:{start:number;finish
       })}
     </div>
     <span>{clock(finish)}</span>
-    <LiveSQL/>
+    {!local && <LiveSQL/>}
     <dialog ref={dialog} aria-label="Moments list" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
       <article><div className="row eyebrow">Moments<button aria-label="Close list" onClick={()=>dialog.current?.close()}><X/></button></div>
         <nav className="tabs">{filters.map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</nav>

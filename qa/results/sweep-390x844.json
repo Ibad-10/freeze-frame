@@ -1,0 +1,280 @@
+{
+  "vp": "390x844",
+  "base": "http://localhost:4317",
+  "matches": [
+    "REPLAY AS LIVE",
+    "WATCH CLIP",
+    "WATCH SAMPLE"
+  ],
+  "kinds": {
+    "other": 3,
+    "counter_press": 2
+  },
+  "monitor": {
+    "photo": true,
+    "fatigue": false,
+    "load": true,
+    "forecast": false,
+    "connections": true
+  },
+  "steps": [
+    {
+      "id": "01",
+      "label": "landing -> app",
+      "ok": true,
+      "ms": 7443,
+      "note": "works",
+      "shot": "shots/sweep-390x844-01-landing-app.png"
+    },
+    {
+      "id": "02",
+      "label": "nav bar",
+      "ok": true,
+      "ms": 2208,
+      "note": "nav: FREEZE\nFRAME / Live / Video / Player / Ask / Gaffer",
+      "shot": "shots/sweep-390x844-02-nav-bar.png"
+    },
+    {
+      "id": "03",
+      "label": "kick-off with commentary (audio)",
+      "ok": true,
+      "ms": 10470,
+      "note": "audio/commentary requests in 8 s: 3; voice ui=\"GAFFER\"",
+      "shot": "shots/sweep-390x844-03-kick-off-with-commentary-audio-.png"
+    },
+    {
+      "id": "04",
+      "label": "live strip (tactics/fatigue/load risk)",
+      "ok": true,
+      "ms": 5801,
+      "note": "no strip found",
+      "shot": "shots/sweep-390x844-04-live-strip-tactics-fatigue-load-risk-.png"
+    },
+    {
+      "id": "05",
+      "label": "match picker",
+      "ok": true,
+      "ms": 3224,
+      "note": "3 options: REPLAY AS LIVE | WATCH CLIP | WATCH SAMPLE",
+      "shot": "shots/sweep-390x844-05-match-picker.png"
+    },
+    {
+      "id": "06",
+      "label": "moments of every kind",
+      "ok": true,
+      "ms": 12561,
+      "note": "5 markers {\"other\":3,\"counter_press\":2} | other: drawings=1 title=\"SPAIN EXPLOIT ENGLAND’S BACK-LINE GAP\" | counter_press: drawings=1 title=\"SPAIN EXPLOIT ENGLAND’S BACK-LINE GAP\"",
+      "shot": "shots/sweep-390x844-06-moments-of-every-kind.png"
+    },
+    {
+      "id": "07",
+      "label": "freeze with Gaffer voice and ink",
+      "ok": true,
+      "ms": 6530,
+      "note": "ink=1 why-targets=1 new audio=0 caption=\"GAFFER There’s a 25.1-metre hole between Stones and Guehi. WHY?\"",
+      "shot": "shots/sweep-390x844-07-freeze-with-gaffer-voice-and-ink.png"
+    },
+    {
+      "id": "08",
+      "label": "tap a drawing -> Why + Langfuse link",
+      "ok": false,
+      "ms": 8552,
+      "note": "locator.tap: Timeout 8000ms exceeded.",
+      "shot": "shots/sweep-390x844-08-tap-a-drawing-why-langfuse-link.png"
+    },
+    {
+      "id": "09",
+      "label": "what-if drag",
+      "ok": true,
+      "ms": 9978,
+      "note": "hint=\"Freeze Frame | Matchday\n    \n    \n    \n \" moved #P3 in 7748 ms dialogOpened=0 | 10,000 futures on 9 Modal GPUs L4 · 1226 ms Control in the defensive third → m² 0 m² of space won BEFORE AFTER Change (model estimate): 0.0 pts · 95% interval -0.0 pts to 0.0 pts 95% interval: 0% to 0",
+      "shot": "shots/sweep-390x844-09-what-if-drag.png"
+    },
+    {
+      "id": "10",
+      "label": "tap a player -> monitor",
+      "ok": false,
+      "ms": 5074,
+      "note": "MISSING in monitor: fatigue, forecast",
+      "shot": "shots/sweep-390x844-10-tap-a-player-monitor.png"
+    },
+    {
+      "id": "11",
+      "label": "Ask: chip + follow-up",
+      "ok": true,
+      "ms": 11807,
+      "note": "chip=true 8061 ms follow-up chips=2 | ASK THE GAFFER What if Guehi steps inside? llm: Unterminated string starting Error in a Modal Sandbox, 0 ms · Exit -1 Open trace · Langfuse What if Guehi steps inside? Can Walker cover the gap? CONTINUE NEXT MOMENT 00:00",
+      "shot": "shots/sweep-390x844-11-ask-chip-follow-up.png"
+    },
+    {
+      "id": "12",
+      "label": "Call the Gaffer",
+      "ok": true,
+      "ms": 4852,
+      "note": "dialog=1 \"ELEVENLABS CALL THE GAFFER Start a voice call using your microphone. The Gaffer receives the match clock and selected player. START CALL\" (mic not granted in headless)",
+      "shot": "shots/sweep-390x844-12-call-the-gaffer.png"
+    },
+    {
+      "id": "13",
+      "label": "video view: play / pause / ink / track tap",
+      "ok": true,
+      "ms": 10184,
+      "note": "play {\"t\":4.98,\"paused\":false,\"ready\":4,\"err\":null} -> {\"t\":7.01,\"paused\":false}; after pause {\"t\":7.1,\"paused\":true}; track rings=40 ink=0 trackTap=\"\"",
+      "shot": "shots/sweep-390x844-13-video-view-play-pause-ink-track-tap.png"
+    },
+    {
+      "id": "14",
+      "label": "ClickHouse ticker",
+      "ok": true,
+      "ms": 1278,
+      "note": "ClickHouse rows/s · 9 ms",
+      "shot": "shots/sweep-390x844-14-clickhouse-ticker.png"
+    }
+  ],
+  "log": {
+    "console": [
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[error] Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "pageerrors": [],
+    "failed": [
+      "GET http://localhost:8000/api/stream?from=1345&speed=1 net::ERR_ABORTED"
+    ],
+    "bad": [
+      "404 GET http://localhost:8000/api/live_insights?match_id=3943043&t=1345",
+      "404 GET http://localhost:8000/api/commentary?match_id=3943043&from_t=1320&to_t=1380",
+      "404 GET http://localhost:8000/api/live_insights?match_id=3943043&t=1350",
+      "404 GET http://localhost:8000/api/commentary?match_id=3943043&from_t=1350&to_t=1410",
+      "404 GET http://localhost:8000/api/matches",
+      "404 GET http://localhost:8000/api/moments?source=video",
+      "404 GET http://localhost:8000/api/commentary?match_id=2e57b9_0&from_t=0&to_t=60"
+    ],
+    "counts": {
+      "/mock/match.json": 1,
+      "/mock/moment.json": 1,
+      "/mock/whatif.json": 1,
+      "/mock/why.json": 1,
+      "/mock/video.json": 1,
+      "/mock/frames.json": 1,
+      "/api/match": 1,
+      "/api/ch_stats": 19,
+      "/api/load": 1,
+      "/api/video": 1,
+      "/api/frame": 1,
+      "/api/live_insights": 2,
+      "/api/player/%23P10": 1,
+      "/api/player/%23P11": 1,
+      "/api/player/%23P17": 1,
+      "/api/player/%23P18": 1,
+      "/api/player/%23P19": 1,
+      "/api/player/%23P2": 1,
+      "/api/player/%23P20": 1,
+      "/api/player/%23P21": 1,
+      "/api/player/%23P22": 1,
+      "/api/player/%23P23": 1,
+      "/api/player/%23P24": 1,
+      "/api/player/%23P25": 1,
+      "/api/player/%23P26": 1,
+      "/api/player/%23P3": 1,
+      "/api/player/%23P4": 1,
+      "/api/player/%23P5": 1,
+      "/api/player/%23P6": 1,
+      "/api/commentary": 3,
+      "/api/stream": 1,
+      "/api/player/%23P7": 1,
+      "/api/player/%23P8": 1,
+      "/api/player/%23P9": 1,
+      "/api/audio/f806c24d22deff25703a.mp3": 1,
+      "/api/audio/5c9956be75657dc5c562.mp3": 1,
+      "/api/matches": 1,
+      "/api/whatif": 1,
+      "/api/player/%23P1": 1,
+      "/api/player/%23P1/ask/suggest": 1,
+      "/api/ask": 1,
+      "/api/moments": 1,
+      "/api/media/video/2e57b9_0_web.mp4": 1,
+      "/api/ask/speak": 2
+    },
+    "requests": [
+      "3.9s GET /mock/match.json",
+      "3.9s GET /mock/moment.json",
+      "3.9s GET /mock/whatif.json",
+      "3.9s GET /mock/why.json",
+      "3.9s GET /mock/video.json",
+      "4.2s GET /mock/frames.json",
+      "6.5s GET /api/match",
+      "6.7s GET /api/ch_stats",
+      "6.7s GET /api/load",
+      "6.7s GET /api/video",
+      "6.7s GET /api/frame?t=1345.0",
+      "7.9s GET /api/live_insights?match_id=3943043&t=1345",
+      "7.9s GET /api/player/%23P10?t=1345",
+      "7.9s GET /api/player/%23P11?t=1345",
+      "7.9s GET /api/player/%23P17?t=1345",
+      "8.3s GET /api/player/%23P18?t=1345",
+      "8.3s GET /api/player/%23P19?t=1345",
+      "10.5s GET /api/player/%23P2?t=1345",
+      "10.5s GET /api/player/%23P20?t=1345",
+      "10.5s GET /api/player/%23P21?t=1345",
+      "10.5s GET /api/player/%23P22?t=1345",
+      "10.5s GET /api/player/%23P23?t=1345",
+      "10.5s GET /api/player/%23P24?t=1345",
+      "12.7s GET /api/player/%23P25?t=1345",
+      "12.7s GET /api/player/%23P26?t=1345",
+      "12.7s GET /api/player/%23P3?t=1345",
+      "12.7s GET /api/player/%23P4?t=1345",
+      "12.7s GET /api/player/%23P5?t=1345",
+      "12.7s GET /api/player/%23P6?t=1345",
+      "12.8s GET /api/ch_stats",
+      "12.9s GET /api/commentary?match_id=3943043&from_t=1320&to_t=1380",
+      "12.9s GET /api/stream?from=1345&speed=1",
+      "13.2s GET /api/player/%23P7?t=1345",
+      "13.2s GET /api/player/%23P8?t=1345",
+      "13.5s GET /api/player/%23P9?t=1345",
+      "17.9s GET /api/ch_stats",
+      "17.9s GET /api/live_insights?match_id=3943043&t=1350",
+      "17.9s GET /api/commentary?match_id=3943043&from_t=1350&to_t=1410",
+      "20.0s GET /api/audio/f806c24d22deff25703a.mp3",
+      "23.2s GET /api/ch_stats",
+      "25.6s GET /api/audio/5c9956be75657dc5c562.mp3",
+      "29.0s GET /api/ch_stats",
+      "29.2s GET /api/matches",
+      "34.0s GET /api/ch_stats",
+      "39.2s GET /api/ch_stats",
+      "44.4s GET /api/ch_stats",
+      "49.4s GET /api/ch_stats",
+      "54.5s GET /api/ch_stats",
+      "59.5s GET /api/ch_stats",
+      "60.8s POST /api/whatif",
+      "64.5s GET /api/ch_stats",
+      "69.9s GET /api/ch_stats",
+      "70.1s GET /api/player/%23P1?t=1352.0",
+      "70.5s GET /api/player/%23P1/ask/suggest?t=1352.0",
+      "74.9s GET /api/ch_stats",
+      "76.0s POST /api/ask",
+      "80.0s GET /api/ch_stats",
+      "85.0s GET /api/ch_stats",
+      "90.0s GET /api/ch_stats",
+      "91.7s GET /api/moments?source=video",
+      "91.7s GET /api/media/video/2e57b9_0_web.mp4",
+      "91.7s POST /api/ask/speak",
+      "91.7s POST /api/ask/speak",
+      "91.8s GET /api/commentary?match_id=2e57b9_0&from_t=0&to_t=60",
+      "95.1s GET /api/ch_stats",
+      "100.1s GET /api/ch_stats"
+    ],
+    "slow": [
+      "2208 ms POST /api/whatif",
+      "7975 ms POST /api/ask"
+    ],
+    "navs": [
+      "17:21:31 http://localhost:4317/",
+      "17:21:34 http://localhost:4317/app?view=live"
+    ]
+  }
+}

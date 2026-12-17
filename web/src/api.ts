@@ -27,7 +27,17 @@ export async function network(video:boolean):Promise<Network> {
   if(!r.ok)throw Error('Missing network')
   return r.json()
 }
-export type Match = Record<Side,Team> & {match_id:string;title:string; source:string; t0?:number; duration_s:number; moments_index:Mark[]; _synthetic?:boolean;roster?:Player[]|Record<string,Player>}
+export type Match = Record<Side,Team> & {match_id:string;title:string; source:string; t0?:number; duration_s:number; moments_index:Mark[]; _synthetic?:boolean;roster?:Player[]|Record<string,Player>;excerpt?:{frames:Frame[];events:PlayEvent[]}}
+export async function metricaExcerpt():Promise<Match>{
+  const response=await fetch('/metrica_game1.json',{signal:AbortSignal.timeout(6000)})
+  if(!response.ok)throw Error('Tracking unavailable')
+  const {frames,events}=await response.json() as {frames:Pick<Frame,'t'|'players'|'ball'>[];events:PlayEvent[]}
+  // First continuous passage from kick-off, before the first gap in ball tracking.
+  const replay=frames.map(f=>({...f,period:1,clock:`00:${String(Math.floor(f.t)).padStart(2,'0')}`,score:{home:0,away:0}}))
+  return {match_id:'metrica_game1',source:'metrica',title:'Metrica Sample Game 1',
+    home:{name:'Home',short:'HOM',color:'#ffffff'},away:{name:'Away',short:'AWY',color:'#b3122e'},
+    t0:replay[0].t,duration_s:replay.at(-1)!.t,moments_index:[],excerpt:{frames:replay,events}}
+}
 export async function playerPhotos(match:Match):Promise<Record<string,{photo:string}>> {
   if(match.match_id!=='3943043'||match._synthetic)return {}
   const response=await fetch('/players/players_3943043.json')
@@ -91,14 +101,16 @@ export async function videoMoments(video:Video):Promise<VideoMoment[]> {
   const gap=Math.hypot(a.x-b.x,a.y-b.y).toFixed(1)
   const refs=[`#P${a.track_id}`,`#P${b.track_id}`]
   const why_id='clip-distance'
-  return [{moment_id:'m_line_gap_95',kind:'line_gap',t,title:`${gap} m between defenders`,beats:[
-    {say:'Watch these two defenders. Look at the space between them.',draw:[
+  const built:VideoMoment[]=[{moment_id:'m_line_gap_95',kind:'line_gap',t,title:`${gap} m between defenders`,beats:[
+    {say:'Stop it there! Watch these two defenders... look at the space between them.',draw:[
       {type:'ring',refs,why_id,at_word:1},
       {type:'line',refs:[...refs,'#P14','#P13'],why_id,at_word:6}]},
-    {say:`The gap is ${gap} metres. The runner is already level.`,draw:[
+    {say:`That gap is ${gap} metres. ${gap} metres! And the runner is already level. That's a goal waiting to happen.`,draw:[
       {type:'link',refs,why_id,label:`${gap} m`,at_word:1,color:'danger'},
       {type:'run_arrow',refs:[`#P${runner.track_id}`],points:[[a.x-8,runner.y]],at_word:6,why_id}]}
   ]}]
+  // FeedVideo prewarms these through spokenBeat only after sound is enabled.
+  return built
 }
 export type Video = {clip?:string;clip_url:string;fps:number;gpu?:string;gpu_containers:number;frames_processed:number;ms:number;status:string;overlay_frames:Overlay[];width?:number;height?:number;_synthetic?:boolean;team_colors?:Record<Side,string>;label?:string;timings?:{chunks?:{chunk:number;frames:number;total_s:number}[]}}
 export type Forecast = {
@@ -214,7 +226,8 @@ export function momentById(id:string) {
 
 type Feed = {frame:(f:Frame)=>void; moment:(m:Moment)=>void; insight:(i:Insight)=>void; end:()=>void; error:()=>void}
 export function stream(match:Match, from:number, speed:number, feed:Feed) {
-  if (mock) {
+  if (mock || match.excerpt) {
+    const localFrames=match.excerpt?.frames??frames
     let active = true
     let t = from
     const next = match.moments_index.find(m=>m.t>=from)
@@ -226,7 +239,7 @@ export function stream(match:Match, from:number, speed:number, feed:Feed) {
         clearInterval(timer)
         feed.end()
       } else {
-        feed.frame(frames[Math.round((t-frames[0].t)*10)])
+        feed.frame(localFrames[Math.round((t-localFrames[0].t)*10)])
         t = +(t+speed/10).toFixed(2)
       }
     }

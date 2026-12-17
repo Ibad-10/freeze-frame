@@ -83,7 +83,7 @@ h1 {font:italic 800 clamp(40px,min(4.1vw,6.5dvh),78px)/.97 var(--display);text-t
 .index {color:white}
 .elapsed:after {content:'';position:absolute;right:-4px;top:-3px;width:9px;height:9px;border-radius:50%;background:white}
 .jump {width:100%;border-bottom:1px solid var(--line);padding:14px 0;justify-content:flex-start;text-transform:none;letter-spacing:0;font-size:16px;text-align:left}
-.jump b {margin-right:8px;color:var(--acid);font:800 22px var(--display)}
+.jump b {margin-right:8px;color:var(--acid);font:800 22px var(--display);white-space:nowrap;flex:none;min-width:5ch}
 .sql-live {font-size:12px;text-transform:none;letter-spacing:0;gap:6px;border-left:1px solid #ffffff26;padding-left:18px}
 .sql-live small {font-size:11px;color:var(--muted);font-weight:500}
 .query {margin:22px 0}
@@ -523,6 +523,7 @@ a {color:var(--acid);font-size:14px;min-height:44px}
 .live-strip button:nth-child(3) svg {color:#ffb020}
 .strip-detail {animation:in .25s ease-out}
 .live-strip small {max-width:114px;color:var(--muted);font-size:11px}
+.live-strip button:only-child {grid-column:1/-1}
 .track-label {pointer-events:none}
 .track-label.selected rect {stroke:#ffb020;stroke-width:2}
 .slim .caption {margin-right:2.4vw}

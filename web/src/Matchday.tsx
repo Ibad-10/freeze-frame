@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import NumberFlow from '@number-flow/react'
 import { BatteryMedium, ChevronDown, TriangleAlert, Zap } from 'lucide-react'
-import { commentary, mock, named, request, selectFixture } from './api'
+import { commentary, metricaExcerpt, mock, named, request, selectFixture } from './api'
 import type { Fixture, Frame, Line, LiveItem, Mark, Match, Player, PlayEvent, Profile, Track, Video } from './api'
 
 export function MatchPicker({match,change,watch}:{match:Match;change:(match:Match)=>void;watch:(soccer:boolean)=>void}) {
@@ -20,7 +20,10 @@ export function MatchPicker({match,change,watch}:{match:Match;change:(match:Matc
   async function choose(id:string){
     wait(true)
     if(id===match.match_id){change(match);return}
-    try{change(await selectFixture(id))}
+    try{
+      if(id==='soccertrack_118577'||id==='2e57b9_0'){watch(id==='soccertrack_118577');wait(false);return}
+      change(id==='local-metrica'?await metricaExcerpt():await selectFixture(id))
+    }
     catch{fail(true);wait(false)}
   }
   return <Popover.Root onOpenChange={open=>{if(open && !items)load()}}>
@@ -33,6 +36,10 @@ export function MatchPicker({match,change,watch}:{match:Match;change:(match:Matc
         <button disabled={busy} aria-label={`Replay as live: ${item.title}`} onClick={()=>choose(item.match_id)}>Replay as live</button>
       </section>)}
       {!items && <p>{match.title}</p>}
+      {items && !items.some(m=>/metrica/i.test(m.match_id)) && <section>
+        <strong>Metrica Sample Game 1</strong><small>Home v Away · First 57 seconds · Tracking at 10 Hz from 25 Hz</small>
+        <button disabled={busy} aria-label="Replay as live: Metrica Sample Game 1" onClick={()=>choose('local-metrica')}>Replay as live</button>
+      </section>}
       {items && !items.some(m=>m.match_id==='soccertrack_118577') && <section>
         <strong>SoccerTrack v2</strong><small>Video · GPU tracking · Anonymous players</small>
         <Popover.Close onClick={()=>watch(true)}>Watch clip</Popover.Close>
@@ -145,7 +152,7 @@ export function LiveStrip({match,frame,inspect,jump,preview}:{match:Match;frame:
   const profiles=useRef<{at:number;items:LiveItem[]}|undefined>(undefined)
   const tick=Math.floor(frame.t/5)*5
   useEffect(()=>{
-    if(mock)return
+    if(mock || match.excerpt)return
     let active=true
     async function refresh(){
       const path=`live_insights?match_id=${encodeURIComponent(match.match_id)}&t=${tick}`

@@ -10,6 +10,7 @@
 - 17:13 London - Feature freeze. Built bundle smoke-tested (vite build + preview on a spare port): all checks pass there too. Added: `/#story` deep link now lands on the first chapter (the app's "How it works" link), drag handler no longer depends on render timing. check.mjs now has 9 checks. Of the last four runs on the dev server, three passed and one failed at the drag step; the cause was not confirmed (the dev server reloads whenever another agent saves a file), and the next two runs passed.
 - 17:16 London - Final screenshots at 1440x900 and 390x844 for every section: shots/final-*.jpg, contact sheets shots/final-sheet-1440.jpg and shots/final-sheet-390.jpg. Idle frame rate headless at 1440x900: 61 fps on every chapter, the stack strip, finale and footer; 32 fps on the hero while the WebGL scene is on screen. One screenshot run caught a blank page at the bottom of the page during a dev-server reload; the re-shoot was fine.
 - 17:19 London - QA fixes (from ../qa/BUGS.md): QA-21 the trace strip now says "LLM pundit" instead of naming a model; QA-22 dim meta text raised from #6f7174 to #87898d on #0B0B0C (about 5.5:1 by my calculation, not re-measured by a tool). QA-20 (hero frame rate headless) stays open, see the 17:0x line. check.mjs: 9 of 9 pass after the change.
+- 17:24 London - Checked the nav routes end to end (call.mjs): "Call the Gaffer" on the landing opens the app with the call dialog showing (the web agent added `call=1`), and "Video" opens the app on the video tab; no page errors. Shots: shots/call-from-landing.jpg, shots/video-from-landing.jpg.
 
 ## Handover
 
@@ -31,7 +32,6 @@
 
 **Open items**
 - Deploy: a static host needs an SPA rewrite so `/app` serves `index.html`. `#/app` works without one.
-- "Call the Gaffer" on the landing links to `/app?view=live&call=1`; the app does not read `call=1` yet (asked in `web/INBOX.md`).
 - A shared `web/src/Nav.tsx` did not exist at 17:05, so the landing has its own nav with the same items. Swap it in if the web agent extracts one.
 - Sign-in is not built (see above). To add it: `npm i @clerk/clerk-react` in `web`, one lazy component in `src/landing/`, shown only when `VITE_CLERK_PUBLISHABLE_KEY` is set.
 - Hero frame rate while scrolling has only been measured headless (see the 17:0x line above). Worth one look in a real browser on the demo laptop; `window.__lpTier()` in the console returns the quality tier in use (0 full, 1 light, 2 flat, 3 still).

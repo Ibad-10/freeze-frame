@@ -11,7 +11,7 @@ import { Trace } from './Analysis'
 import { Field } from './Pitch'
 import { trackSpeed } from './Matchday'
 
-export function useResource<T>(path:string) {
+export function useResource<T>(path:string,enabled=true) {
   const [data,set]=useState<T>()
   const [error,fail]=useState(false)
   const [attempt,refresh]=useState(0)
@@ -19,9 +19,9 @@ export function useResource<T>(path:string) {
     let active=true
     fail(false)
     set(undefined)
-    request<T>(path).then(d=>active && set(d)).catch(()=>active && fail(true))
+    if(enabled)request<T>(path).then(d=>active && set(d)).catch(()=>active && fail(true))
     return ()=>{active=false}
-  },[path,attempt])
+  },[path,attempt,enabled])
   const retry=()=>refresh(i=>i+1)
   const status=error?<button onClick={retry}>{path} unavailable · Retry</button>:<p role="status">Loading {path}...</p>
   return {data,retry,status}
@@ -78,7 +78,7 @@ export function Ask({answer,question,thread,shown,photos,players,busy,error,subm
     {thread.map((turn,i)=><section key={i}><p className="question">{turn.question}</p>
       <p className="answer-text">{turn.answer._synthetic?'Synthetic example · ':''}{turn.answer.answer}</p></section>)}
     {question && <p className="question">{question}</p>}
-    {busy?<p role="status">Analysing the play...</p>:error?<button onClick={()=>submit(question)}>No answer available · Retry</button>:answer?<div className="answer">
+    {busy?<p role="status">Analysing the play...</p>:error?<p role="alert">The Gaffer couldn't work that one out. Try another question.</p>:answer?<div className="answer">
       {answer._synthetic && <small>Synthetic example</small>}
       {subject && <Avatar player={subject} photo={photos[subject.id].photo}/>}
       <p className="answer-text" style={{fontSize:'1.05rem',lineHeight:1.5,margin:'0 0 12px'}}>{shown || answer.answer.split(' ')[0]}</p>
@@ -94,7 +94,7 @@ export function Ask({answer,question,thread,shown,photos,players,busy,error,subm
   </div>
 }
 
-export function useVideo(soccer=false) {
+export function useVideo(soccer=false,enabled=true) {
   const [data,set]=useState<Video>()
   const [error,fail]=useState(false)
   const [attempt,reload]=useState(0)
@@ -103,10 +103,11 @@ export function useVideo(soccer=false) {
     let active=true
     set(undefined)
     fail(false)
+    if(!enabled)return
     const source=soccer?soccerTrack():trackingVideo(local)
     source.then(d=>active && set(d)).catch(()=>active && fail(true))
     return ()=>{active=false}
-  },[attempt,local,soccer])
+  },[attempt,local,soccer,enabled])
   function retry(){useLocal(false);reload(i=>i+1)}
   return {data,retry,useLocal:()=>useLocal(true),status:error?<button onClick={retry}>Video unavailable · Retry</button>:<p>Loading clip...</p>}
 }

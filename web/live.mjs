@@ -15,7 +15,11 @@ const server=createServer((req,res)=>{
   calls.push([path,id])
   const send=data=>res.end(JSON.stringify(data))
   res.setHeader('Access-Control-Allow-Origin','*')
+  res.setHeader('Access-Control-Allow-Headers','Content-Type')
+  if(req.method==='OPTIONS'){res.end();return}
   if(unavailable && ['live_insights','commentary'].includes(path)){res.writeHead(404);res.end();return}
+  if(unavailable && path==='matches'){res.writeHead(404);res.end();return}
+  if(path==='ask')return send({answer:'llm: Unterminated string starting',sandbox:{exit_code:-1,ms:10}})
   if(path==='stream'){
     res.setHeader('Content-Type','text/event-stream')
     let i=0
@@ -26,7 +30,7 @@ const server=createServer((req,res)=>{
     res.on('close',()=>clearInterval(timer))
     return
   }
-  if(path==='match')return send({...read('match'),match_id:id,_synthetic:false,t0:frames[0].t,home:{...read('match').home,short:id==='first'?'ONE':'TWO'}})
+  if(path==='match')return send({...read('match'),title:id,match_id:id,_synthetic:false,t0:frames[0].t,home:{...read('match').home,short:id==='first'?'ONE':'TWO'}})
   if(path==='frame')return send(unavailable?estimated:frames[0])
   if(path==='matches')return send(['first','second'].map(match_id=>({match_id,title:match_id,competition:'Test',sources:['tracking']})))
   if(path==='commentary')return send([{t:frames[0].t,say:'Moving the ball out wide',refs:['#P4']}])
@@ -71,4 +75,24 @@ try{
   assert.equal(await page.locator('.ink-mark').count(),0)
   assert.deepEqual(errors,[])
   console.log('PASS: estimated-only replay has captions, no empty insight pills and at most three profile requests')
+  await page.getByRole('button',{name:'Ask',exact:true}).click()
+  await page.getByRole('textbox').fill('Who won the ball?')
+  await page.getByRole('textbox').press('Enter')
+  await page.getByRole('alert').filter({hasText:/try another question/i}).waitFor()
+  assert.doesNotMatch(await page.locator('body').innerText(),/unterminated|exit -1/i)
+  assert.equal(await page.locator('.spoken').count(),0)
+  console.log('PASS: failed sandbox response stays out of the answer and voice')
+  await page.getByRole('button',{name:'Switch match'}).click()
+  await page.getByRole('button',{name:/Replay as live.*Metrica/i}).click()
+  await page.locator('.station').getByText(/Metrica/).waitFor()
+  const count=calls.length
+  await page.waitForFunction(()=>document.querySelector('time')?.textContent==='00:01')
+  assert.equal(await page.locator('[data-player]').count(),22)
+  assert.equal(await page.locator('.sql-live,.synthetic,.load-row').count(),0)
+  assert.deepEqual(calls.slice(count).filter(([path])=>/^(stream|load|ask|player|commentary|live_insights|ch_stats)/.test(path)),[])
+  await page.getByRole('button',{name:'Switch match'}).click()
+  await page.getByRole('button',{name:/Replay as live.*first/i}).click()
+  await page.locator('.score').filter({hasText:'ONE'}).waitFor()
+  assert.deepEqual(errors,[])
+  console.log('PASS: local Metrica replay is isolated and the original match can be restored')
 }finally{await browser.close();server.closeAllConnections();server.close()}

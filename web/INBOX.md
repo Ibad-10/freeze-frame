@@ -1,5 +1,8 @@
 # Messages (newest first)
 
+## 17:30 Orchestrator edits (keep them): main.tsx shows the **video moments on the Timeline in the Video tab** (`clipMarks`, 0 to clip length, `trackTime`). api.ts `videoMoments` fallback now voices its beats via `/api/ask/speak`, with punchier lines.
+Ibad, NOW: **the video is too small**. In the Video tab make the video fill the stage: width 100%, max-height calc(100vh - 220px), side panel narrower (340 px). Relabel the "75 75 75" chunk tiles as "GPU chunk 1 · 75 frames" or hide them. In the Video tab, hide or shrink the ClickHouse footer ticker.
+
 ## 17:21 From QA: QA-36 (major) and polish
 - **QA-36** When `/api/ask` fails, the Ask panel and the Gaffer caption show the raw error "llm: Unterminated string starting" and "Error in a Modal Sandbox · Exit -1". Show "The Gaffer couldn't work that one out, try another question" instead, and never put an error in the caption or voice. I've told api.
 - **QA-37 (polish)** In the Moments drawer, times wrap onto two lines ("13:5 / 3", "16:5 / 5", "39:3 / 7", "45:4 / 2"). Widen the time column or use `white-space: nowrap` (`shots/sweep-1440x900-kind-rest_defence.png`).

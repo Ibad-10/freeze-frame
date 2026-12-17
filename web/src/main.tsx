@@ -8,7 +8,7 @@ import '@fontsource/barlow-condensed/latin-800.css'
 import '@fontsource/barlow-condensed/latin-800-italic.css'
 import '@fontsource-variable/geist'
 import './style.css'
-import { credit, frameAt, matchInfo, named, offline, momentById, playable, playerPhotos, plays, reconnect, stream, request } from './api'
+import { credit, frameAt, matchInfo, named, offline, momentById, playable, playerPhotos, plays, reconnect, stream, request, videoMoments } from './api'
 import type { Area, PlayEvent } from './api'
 import type { AskDrawMeta, AskMark } from './ask/AskPlayer'
 import type { Frame, Insight, Mark, Match, Moment, Answer, Load, Profile, Track, VideoMoment } from './api'
@@ -116,6 +116,7 @@ function Replay({match:source,sound,startMatch,change,fromStart,call,phone}:{mat
   const [monitor,inspect]=useState('')
   const [track,setTrack]=useState<number>()
   const [trackTime,setTrackTime]=useState(0)
+  const [clipMarks,setClipMarks]=useState<VideoMoment[]>([])
   const [clipRunning,runClip]=useState(false)
   const [pinned,pin]=useState<Profile>()
   const [risks,remember]=useState<Record<string,string>>({})
@@ -148,6 +149,7 @@ function Replay({match:source,sound,startMatch,change,fromStart,call,phone}:{mat
   const next = list.find(m=>m.t>time) || list[0]
   const playing = !kickoff && mode==='play'
   const clip=tab==='Video'
+  useEffect(()=>{if(video.data)videoMoments(video.data).then(setClipMarks).catch(()=>{})},[video.data])
   const players=frame?.players??[]
   const liveLine=useCommentary(clip?video.data?.clip||'':match.match_id,clip?trackTime:time,
     !kickoff && (clip?clipRunning && !videoMoment && (match.source!=='video'||!moment):playing && tab==='Moment'),events,clip?undefined:frame,clip?video.data:undefined)
@@ -447,7 +449,7 @@ function Replay({match:source,sound,startMatch,change,fromStart,call,phone}:{mat
         </div>
       </aside>}
     </div>
-    <div inert={kickoff}><Timeline start={start} finish={finish} time={time} list={list} play={play} jump={jump}/></div>
+    <div inert={kickoff}>{clip && video.data?<Timeline start={0} finish={Math.max(1,(video.data.overlay_frames.at(-1)?.frame??750)/video.data.fps)} time={trackTime} list={clipMarks} play={()=>{}} jump={m=>freezeClip(m as VideoMoment)}/>:<Timeline start={start} finish={finish} time={time} list={list} play={play} jump={jump}/>}</div>
     {insight && <div className="ticker"><Radio size={16}/>{clock(insight.t)} &nbsp; {insight.text}</div>}
     <footer><span>Built at Craven Cottage · Cottage Clásico '26</span><span>{match.source==='statsbomb' && !match._synthetic?'Events: StatsBomb open data · Positions reconstructed from 360 snapshots · ':''}{match.source==='metrica'?'Tracking: Metrica sample data ':''}{video.data && playable(video.data) && (!clip || beat) && credit(video.data)}</span></footer>
     {call && <Suspense fallback={<div className="status">Opening call…</div>}><Call t={time} player={monitored?.short_name||monitored?.name||''} close={()=>phone(false)}/></Suspense>}

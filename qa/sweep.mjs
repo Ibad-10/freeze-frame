@@ -51,7 +51,7 @@ try {
     return `${opts.length} options: ${opts.slice(0, 6).join(' | ')}`
   })
   await step('moments of every kind', async () => {
-    const marks = await page.evaluate(() => [...document.querySelectorAll('.timeline button[aria-label], .track button[aria-label]')].map(b => b.getAttribute('aria-label')))
+    const marks = await page.evaluate(() => [...document.querySelectorAll('.timeline button[aria-label], .track button[aria-label]')].map(b => b.getAttribute('aria-label')).filter(l => !/^moments$/i.test(l)))
     const kinds = {}
     for (const m of marks) { const k = /counter/i.test(m) ? 'counter_press' : /gap/i.test(m) ? 'line_gap' : /ball lost|rest/i.test(m) ? 'rest_defence' : /break/i.test(m) ? 'line_break' : /transition/i.test(m) ? 'transition' : /fatigue|load/i.test(m) ? 'fatigue' : 'other'; kinds[k] = (kinds[k] || 0) + 1 }
     res.kinds = kinds
@@ -65,6 +65,7 @@ try {
       out.push(`${k}: drawings=${ink} title="${(await page.locator('h1').first().innerText().catch(() => '')).slice(0, 40)}"`)
       await page.screenshot({ path: `shots/${tag}-kind-${k}.png` })
     }
+    await page.keyboard.press('Escape'); const x = await fv(page.getByRole('button', { name: /close/i })); if (x) await tap(x).catch(() => {}); await page.waitForTimeout(500)
     return `${marks.length} markers ${JSON.stringify(kinds)} | ${out.join(' | ')}`
   }, { timeout: 90000 })
   await step('freeze with Gaffer voice and ink', async () => {
