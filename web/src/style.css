@@ -634,3 +634,9 @@ dialog summary {line-height:44px;cursor:pointer;font-size:14px}
   .wrap button {translate:none!important}
   .stopped .surface:before,.stopped .surface:after {display:none}
 }
+/* Video tab: give the footage the stage (orchestrator, 17:26) */
+@media (min-width: 900px) {
+  .deck.video-open {grid-template-columns:minmax(0,1fr) clamp(300px,22vw,360px)}
+  .video-open .film {max-height:calc(100% - 36px)}
+}
+.video-open .video-tiles {display:none}
