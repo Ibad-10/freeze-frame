@@ -26,6 +26,8 @@ Fans need to see the play, hear or read one explanation and try a different run 
 - 16:29 London - Plan: kick-off gesture -> replay -> freeze frame -> one audio clock for words and marks. Check silent, spoken, delayed and offline paths in the existing Playwright journeys. Saved pre-theme screenshots.
 - 16:46 London - New match shell, names, player photos, AskPlayer, Connections, ink, Radix settings, Motion, NumberFlow and Tailwind without preflight are in place. The sample video pauses at 9.5 s, draws measured marks, and resumes. The pitch returned HTTP 200 for narration. Video narration still needs the video moments API.
 
+- 16:56 London - Plan and test path: selected match -> replay or clip clock -> 60 s commentary window -> shared speaker -> freeze analysis -> resume. Test missing endpoints, silent captions, one request per audio URL, and source changes. Use measured event and camera facts when the new endpoints return 404.
+
 ## Handover
 
 `npm run dev` serves `/app` on port 5173 and tries localhost:8000 in dev. Set `VITE_API_URL` to the backend origin (no `/api`) before starting Vite or building for real data. Use `mock` or `/app?source=mock` for synthetic fixtures. Press N for a moment, T for top-down, tap a disc for Player Monitor or drag it for a simulation. Escape closes details, Space continues. Mock responses include one sample profile, one simulation and one claim. Real GPU counts come from the result. Video uses a separate clock if the main feed is StatsBomb. Unlinked tracks are not assigned to unrelated match players.

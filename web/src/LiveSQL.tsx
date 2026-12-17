@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Database, X } from 'lucide-react'
+import NumberFlow from '@number-flow/react'
 import { mock, request } from './api'
 import type { Evidence } from './api'
 
-type Stats = {rows_per_s?:number;last_ms?:number}
+type Stats = {rows_per_s?:number;last_ms?:number;lag_ms?:number}
 type Query = {sql:string;ms?:number;rows?:number;tag?:string;engine?:string}
-const compact=new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1})
 
 function useUpdates<T>(get:()=>Promise<T>,delay:number,enabled=true) {
   const [value,set]=useState<T>()
@@ -38,13 +38,13 @@ export function LiveSQL() {
   const [open,toggle]=useState(false)
   const stats=useUpdates(()=>request<Stats>('ch_stats'),5000,!mock)
   const queries=useUpdates(async()=>mock?[{sql:(await request<Evidence>('why/sample')).sql} as Query]:request<Query[]>('queries?limit=8'),4000,open)
-  const {rows_per_s:rate,last_ms:ms}=stats.value??{}
+  const {rows_per_s:rate,last_ms:ms,lag_ms:lag}=stats.value??{}
   if(stats.error && !open)return null
   return <>
     <button className="sql-live" onClick={()=>{toggle(true);ref.current?.showModal()}}>
       <Database size={14}/> <span>ClickHouse</span>
       <small>{mock?'Synthetic':stats.error?'Unavailable':!stats.value?'Connecting':
-        [rate!=null?`${compact.format(rate)} rows/s`:'',ms!=null?`${ms} ms`:''].filter(Boolean).join(' · ')||'Queries'}</small>
+        <>{rate!=null && <><NumberFlow value={rate} format={{notation:'compact',maximumFractionDigits:1}}/> rows/s</>}{lag!=null?` · ${lag} ms lag`:ms!=null?` · ${ms} ms`:''}</>}</small>
     </button>
     <dialog ref={ref} aria-label="ClickHouse queries" onClose={()=>toggle(false)} onClick={e=>{if(e.target===ref.current)ref.current.close()}}>
       <article><div className="row eyebrow">ClickHouse<button aria-label="Close queries" onClick={()=>ref.current?.close()}><X/></button></div>

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import type { MouseEvent } from 'react'
 import '@fontsource/barlow-condensed/latin-600.css'
 import '@fontsource/barlow-condensed/latin-800.css'
 import '@fontsource/barlow-condensed/latin-800-italic.css'
-import '@fontsource-variable/dm-sans/wght.css'
+import '@fontsource-variable/geist'
 import './landing.css'
 import still from './hero-still.jpg'
 import { frames, mock, TEAM } from './data'
@@ -10,8 +11,14 @@ import type { Mock } from './data'
 import type { Hero as Scene } from './HeroScene'
 import { playChapter, reduced, useProgress } from './scroll'
 import { Story } from './Story'
+import { go } from '../router'
 
 const APP = '/app'
+const enter = (e: MouseEvent) => {
+  if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  e.preventDefault()
+  go(APP)
+}
 
 function Arrow() {
   return <svg className="lp-arrow" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square"/></svg>
@@ -35,7 +42,7 @@ function Nav() {
       <a href="#story">How it works</a>
       <a href="#stack">Stack</a>
     </div>
-    <a className="lp-btn small" href={APP}>Enter the live match <Arrow/></a>
+    <a className="lp-btn small" href={APP} onClick={enter}>Enter the live match <Arrow/></a>
   </nav>
 }
 
@@ -92,7 +99,7 @@ function Hero({ data }: { data?: Mock }) {
       </h1>
       <p className="lp-sub">Live models on Modal GPUs read every frame, freeze the moment that matters, and explain it while the game is still on.</p>
       <div className="lp-cta">
-        <a className="lp-btn" href={APP}>Enter the live match <Arrow/></a>
+        <a className="lp-btn" href={APP} onClick={enter}>Enter the live match <Arrow/></a>
         <button className="lp-btn ghost" onClick={watch}><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 3.5v13l11-6.5z" fill="currentColor"/></svg> Watch a moment</button>
       </div>
     </div>
@@ -137,7 +144,7 @@ function Finale() {
   return <section className="lp-finale">
     <p className="lp-kicker">Kick-off</p>
     <h2>The match is on.<br/><em>Take the touchline.</em></h2>
-    <a className="lp-btn" href={APP}>Enter the live match <Arrow/></a>
+    <a className="lp-btn" href={APP} onClick={enter}>Enter the live match <Arrow/></a>
     <p className="lp-note">No sign-in needed. Opens the replay with the live pipeline.</p>
   </section>
 }

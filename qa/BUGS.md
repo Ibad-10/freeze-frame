@@ -33,6 +33,9 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 | QA-18 | minor | A Why claim names 3 players, but the SQL checks 2; the claim shows raw ids | api | open |
 | QA-19 | minor | Moment title says "Home counter-press", but the beat says the away side swarm | api | open |
 | QA-24 | major | Ask answer is wrong: "Jordan Pickford was open between the lines" (England GK) | api | open |
+| QA-25 | blocker | Video tab after a freeze blanked the whole app (`Cannot read properties of undefined (reading 'map')`) | web | **fixed 16:55** (build retest: freeze → video, and drag → player → ask → video, no errors) |
+| QA-26 | blocker | Production build crashed on `/app` load: `ReferenceError: Cannot access 'j' before initialization` (Pitch `useLayoutEffect` deps used `projected` before its declaration) | web | **fixed 16:55** (rebuilt, 22 players, no errors) |
+| QA-27 | minor | No error boundary: one panel crash blanks the whole app | web | open |
 | QA-20 | minor | Landing hero 3D runs at 30–47 fps at 1440×900 (worst frame 117 ms) | landing | open |
 | QA-21 | minor | Landing trace strip says "Claude pundit", but the live pundit is Mistral | landing | open |
 | QA-22 | polish | Landing 12–13 px meta text has 3.9:1 contrast | landing | open |
@@ -152,3 +155,16 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 - **Steps:** `POST /api/ask {"question":"Who was open between the lines?","t":1015}`.
 - **Happened:** after 16.8 s (sandbox 3,960 ms, exit 0, 10 rows, 1 drawing) it answers "Jordan Pickford was open between the lines." Pickford is England's goalkeeper.
 - **Expected:** an outfield player between the opposition's lines, in under about 8 s. Exclude goalkeepers in the prompt or the code template.
+
+### QA-25 · blocker (fixed) · Video tab crashed the app after a freeze · owner: web
+- **Steps (16:37 production build):** `/app`, Kick off, N, then the Video tab (also after drag, Player or Ask).
+- **Happened:** `Cannot read properties of undefined (reading 'map')`. React unmounted and the page went fully blank (`shots/1440x900-13-video-view.png`). Reproduced 4 of 4 times in `probe-seq.mjs`.
+- **Retest 16:55:** fixed in the current code.
+
+### QA-26 · blocker (fixed) · Production build crashed on load · owner: web
+- **Steps (16:50 build, `vite build`, served statically):** open `/app`.
+- **Happened:** `ReferenceError: Cannot access 'j' before initialization at CM (Pitch)`. The `useLayoutEffect` deps `[target, hint, projected]` came before `const projected = three && ready`. The dev server hid it while it hot-reloaded. **Before you deploy, always smoke-test the built bundle, not only `npm run dev`.**
+- **Retest 16:55:** fixed.
+
+### QA-27 · minor · No error boundary · owner: web
+- Any render error in a side panel blanks the whole screen (QA-25). Wrap the tabs panel and the video panel in an error boundary that shows "This panel failed · Retry", so the pitch stays up during the demo.

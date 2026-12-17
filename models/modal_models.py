@@ -96,7 +96,7 @@ class PitchModel:
         for i in range(0, len(frames), 256):  # chunk to bound GPU memory
             out += pc_core.pitch_control_frames(frames[i:i + 256], self.dev)
         self._sync()
-        return {"controls": out, "n_frames": len(frames), "gpu": self.gpu,
+        return {"controls": out, "n_frames": len(frames), "gpu": _gpu_label(self.gpu),
                 "gpu_ms": round((time.perf_counter() - t0) * 1000, 1)}
 
     @modal.method()

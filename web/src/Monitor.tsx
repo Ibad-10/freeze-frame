@@ -48,7 +48,7 @@ export function ClipMonitor({video,track,time,close}:{video:Video;track:number;t
     <button className="chart" onClick={()=>explanation.current?.showModal()}>
       <div className="row"><b>{measured?(speed*3.6).toFixed(1):'—'} km/h</b>Top {samples.length?(top*3.6).toFixed(1):'—'} km/h</div>
       <svg aria-label="Tracked speed" viewBox="0 0 300 65">
-        <polyline fill="none" stroke="#dcff3b" strokeWidth="2.3" points={samples.map((v,i)=>`${i*296/Math.max(1,samples.length-1)+2},${60-v*55/(top||1)}`).join(' ')}/>
+        <polyline fill="none" stroke="#ffffff" strokeWidth="2.3" points={samples.map((v,i)=>`${i*296/Math.max(1,samples.length-1)+2},${60-v*55/(top||1)}`).join(' ')}/>
       </svg>
       <div className="row">Distance <b>{distance.toFixed(1)} m</b></div>
       <div className="row">High-speed running <b>{hsr.toFixed(1)} m</b></div>
@@ -63,25 +63,6 @@ export function ClipMonitor({video,track,time,close}:{video:Video;track:number;t
       <pre>speed = distance in metres / elapsed seconds</pre>
     </article></dialog>
   </section>
-}
-
-function Counter({value}:{value:number}) {
-  const ref=useRef<HTMLSpanElement>(null)
-  const previous=useRef(0)
-  useEffect(()=>{
-    const from=previous.current,start=performance.now()
-    let id=0
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-    function update(now:number) {
-      const k=reduced?1:Math.min(1,Math.max(0,(now-start)/320))
-      previous.current=from+(value-from)*k
-      if(ref.current) ref.current.textContent=Math.round(previous.current).toLocaleString('en-GB')
-      if(k<1)id=requestAnimationFrame(update)
-    }
-    update(start)
-    return ()=>cancelAnimationFrame(id)
-  },[value])
-  return <span ref={ref}/>
 }
 
 function Band({forecast:f,time,baseline,current}:{forecast:Forecast;time:number;baseline:number;current:number}) {
@@ -149,6 +130,7 @@ export function Monitor({id,time,player,close,why,risk,pin,pinned,photo,color,on
     return ()=>{active=false;clearInterval(timer)}
   },[id,attempt])
   const data=profile
+  const keeper=/keeper|^GK$/i.test(player?.position || data?.position || '')
   const live=data?.live
   const speed=player?+(player.speed*3.6).toFixed(1):live?.speed_kmh
   const top=Math.max(live?.top_speed_kmh??0,speed??0)
@@ -190,12 +172,12 @@ export function Monitor({id,time,player,close,why,risk,pin,pinned,photo,color,on
       {pinned && pinned.id!==data.id && <div className="comparison">
         Pinned · {pinned.name}<div className="stats">{stats.map(([key,title,unit])=><button key={key} onClick={()=>why(pinned.why_id)}>{pinned.live[key]} {unit}</button>)}</div>
       </div>}
-      <button className="chart" onClick={explain}>
+      {keeper?<p>Keepers aren't scored for running load.</p>:<><button className="chart" onClick={explain}>
         <div className="row"><b>5-min HSR load</b><small>{data.fatigue.baseline_first15==null?'Baseline pending':`First 15 min · ${base} m`}</small></div>
         <svg viewBox="0 0 300 62" aria-label="Five-minute load history">
           <path d={`M0 ${y(base)}H300`} stroke="#d1e4ff" strokeDasharray="3 4"/>
-          <polyline points={values.map((v,i)=>`${4+i*292/Math.max(1,values.length-1)},${y(v)}`).join(' ')} stroke="#dcff3b" strokeWidth="2.2" fill="none"/>
-          {values.map((v,i)=><circle key={i} cx={4+i*292/Math.max(1,values.length-1)} cy={y(v)} r="2" fill="#dcff3b"/>)}
+          <polyline points={values.map((v,i)=>`${4+i*292/Math.max(1,values.length-1)},${y(v)}`).join(' ')} stroke="#ffffff" strokeWidth="2.2" fill="none"/>
+          {values.map((v,i)=><circle key={i} cx={4+i*292/Math.max(1,values.length-1)} cy={y(v)} r="2" fill="#ffffff"/>)}
         </svg>
         <div className="row"><b>Fatigue index</b><span>{data.fatigue.index??'Pending'} <Trend size={16}/> {data.fatigue.trend}</span></div>
         <p>{data.fatigue.explain}</p>
@@ -207,6 +189,7 @@ export function Monitor({id,time,player,close,why,risk,pin,pinned,photo,color,on
         <Band forecast={data.forecast} baseline={base} time={data.t} current={values.at(-1)??base}/>
       </button>:<p>Forecast unavailable for this window.</p>}
       {data.suggestion && <button className="suggestion" onClick={explain}>{data.suggestion}</button>}
+      </>}
       <div className="row">{data.why_id && <button onClick={explain}>Why these numbers?</button>}<Trace url={data.trace_url}/></div>
       <AskPlayer playerId={id} t={time} name={player?.short_name||data.name} onDraw={onAskDraw}/>
     </>}

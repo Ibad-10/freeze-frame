@@ -4,7 +4,7 @@ const browser = await chromium.launch({ headless: true, args: ['--enable-gpu','-
 try {
   for (const [width,height] of sizes) {
     const page = await browser.newPage({ viewport:{width,height} })
-    await page.goto('http://localhost:5173/',{waitUntil:'load'})
+    await page.goto((process.env.BASE||'http://localhost:5173')+'/',{waitUntil:'load'})
     await page.locator('.lp-chapter').first().waitFor()
     if (process.argv[4]) await page.evaluate(v => { window.__only = v.split(',') }, process.argv[4])
     if (process.argv[3]) await page.addStyleTag({content: process.argv[3]})

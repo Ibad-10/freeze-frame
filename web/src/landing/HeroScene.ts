@@ -199,7 +199,7 @@ export function createHero(canvas: HTMLCanvasElement, frames: Frame[], colors: {
     composer = undefined
   }
 
-  let width = 0, height = 0, portrait = false, tier = 0, base = 0
+  let width = 0, height = 0, portrait = false, tier = 0, base = 0, moved = 0, drawn = 0, burst = 0
   const costs: number[] = []
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight
@@ -248,6 +248,11 @@ export function createHero(canvas: HTMLCanvasElement, frames: Frame[], colors: {
       }
     }
     last = now
+    if (now - moved < 140 && dt) {
+      burst = burst ? burst * .75 + dt * 250 : dt * 1000
+      if (burst > 21 && now - drawn < 120) return
+    } else burst = 0
+    drawn = now
     play += dt
     const f = play * 10
     const i = Math.floor(f) % frames.length
@@ -311,7 +316,7 @@ export function createHero(canvas: HTMLCanvasElement, frames: Frame[], colors: {
   wake()
 
   return {
-    scroll(p) { scroll = p },
+    scroll(p) { if (p !== scroll) moved = performance.now(); scroll = p },
     tier: () => slow ? 3 : tier,
     dispose() {
       dead = true

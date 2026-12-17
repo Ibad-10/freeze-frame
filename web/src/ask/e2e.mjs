@@ -18,9 +18,11 @@ try {
   page.on('pageerror', e => errors.push(e.message))
   await page.goto(`${base}/app`)
   const kick = page.getByRole('button', { name: /Kick off/ })
-  if (await kick.count()) await kick.first().click().catch(() => {})
+  await kick.first().waitFor({ timeout: 15000 }).then(() => kick.first().click()).catch(() => {})
   await page.waitForTimeout(2500)
+  await page.evaluate(() => (document.activeElement instanceof HTMLElement) && document.activeElement.blur())
   if (!(await page.locator(`[data-player="${id}"] .disc`).count())) await page.keyboard.press('t')
+  await page.keyboard.press('Space')
   const disc = page.locator(`[data-player="${id}"] .disc`)
   await disc.waitFor()
   await disc.click({ force: true })
@@ -33,7 +35,11 @@ try {
   await page.screenshot({ path: shot('monitor') })
   const t0 = Date.now()
   await chip.click()
-  await page.locator('.ask-meta').waitFor({ timeout: 90000 })
+  await page.locator('.ask-meta').waitFor({ timeout: 90000 }).catch(async e => {
+    await page.screenshot({ path: shot('fail2') })
+    console.log('errors:', errors, '\nsheet:', (await page.locator('.ask').allTextContents()).join(' | ').slice(0, 500))
+    throw e
+  })
   const ms = Date.now() - t0
   await page.waitForTimeout(4500)
   await page.screenshot({ path: shot('answer') })

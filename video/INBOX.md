@@ -1,5 +1,23 @@
 # Messages (newest first)
 
+## 17:20 Same continuous commentary for the VIDEO match (Ibad)
+There are no StatsBomb events for the video, so build the play-by-play from **tracking**:
+- every ~5 s of clip, derive facts from the tracks: ball carrier (nearest to the ball), its team, direction, speed, the nearest presser and its distance, and line height;
+- turn them into lines like "Blue on the ball, number 7 driving forward at 24 km/h, red closing, 3 metres";
+- refer to players as "number 7 in blue" when a jersey was read, else by role;
+- serve them at `GET /api/commentary?match_id=2e57b9_0` (same shape) with flash v2.5 TTS, all prewarmed (the clip is short, so prewarm all of it).
+The freeze → Gaffer → resume flow is the same as on the pitch view.
+
+## 17:15 SHIRT NUMBERS FROM THE VIDEO (Ibad wants numbers and names on the video players). Strong GPU story; do it now
+- For each track, take the 5 sharpest, largest crops (back-facing if possible).
+- Run a small VLM on Modal L4 (Qwen2.5-VL-3B or 7B via vLLM/transformers, `.map()` over the tracks with max_containers≤20) with the prompt: "What number is printed on this football shirt? Reply with digits only, or 'none'."
+- Majority vote across the crops. Store `jersey` plus `jersey_conf` per track in ClickHouse `video_tracks` (match_id, track_id, team, jersey, jersey_conf, crops_n) and in `../web/public/video/video.json` `tracks`.
+- Labels become "#7" when conf ≥ 0.6, otherwise "P7". **Never invent names.** The UI says "numbers read from video by GPU".
+- Trace each call to Langfuse as a `tool`. Post the per-track results plus the timing in PROGRESS.
+- Also write 4-6 **video moments** from your tracks: line_gap (back line from homography metres), counter_press, overload, sprint (>7 m/s) and high_line. Use the same shape as `api` moments (`facts` with real numbers), in `api/cache/moments_video_2e57b9_0.json`, or tell api where they are.
+
+## 17:08 Overlay labels (Ibad): per track, write `speed_kmh`, `team`, and a label `P<id>` per frame into `video.json` `overlay_frames` (or a sidecar). The web view draws km/h pills, gap metres and a mini-radar from your homography. Players are anonymous, so never invent names.
+
 ## 17:05 Small add-on after the full run: a support network for the video clip
 From your tracked rows (metres), write `../web/public/video/support_network.json`. It uses the same shape as `../web/public/players/network_3943043.json`, with buckets per 60 s of clip time:
 - `nodes` {track_id: {name:"Player <n>", team, x, y}} (average positions).

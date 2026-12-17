@@ -199,7 +199,7 @@ function Manager({ data, p }: { data: Mock; p: number }) {
     const image = g.createImageData(w, h)
     whatif.before.control.cells.forEach((v, i) => {
       const c = lerp(v, whatif.after.control.cells[i] ?? v, f), a = Math.abs(c - .5) * 2 * 215
-      image.data.set(c < .5 ? [255, 176, 32, a] : [255, 255, 255, a * .5], i * 4)
+      image.data.set(c < .5 ? [255, 176, 32, a * .72] : [255, 255, 255, a * .42], i * 4)
     })
     g.putImageData(image, 0, 0)
   }, [f, whatif, w, h])

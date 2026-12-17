@@ -9,7 +9,7 @@ html.lp-page #root {height:auto;min-height:100dvh;overflow:visible}
   --mono:ui-monospace,'SF Mono','Cascadia Mono',Consolas,monospace;
   --gutter:clamp(20px,4.4vw,72px);
   position:relative; background:var(--bg); color:var(--ink);
-  font:400 17px/1.55 'DM Sans Variable',system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  font:400 17px/1.55 'Geist Variable',system-ui,sans-serif; font-variant-numeric:tabular-nums;
   -webkit-font-smoothing:antialiased; overflow-x:clip;
 }
 .lp *,.lp *::before,.lp *::after {box-sizing:border-box}
@@ -84,7 +84,7 @@ html.lp-capture :is(.lp-nav,.lp-hero-copy,.lp-scrim,.lp-feed,.lp-scroll,.lp-meas
 
 /* manifesto */
 .lp-manifesto {padding:clamp(90px,16vh,190px) var(--gutter) clamp(90px,15vh,180px);display:grid;gap:30px;max-width:1500px}
-.lp-words {font:500 clamp(29px,4.5vw,70px)/1.12 'DM Sans Variable',sans-serif;letter-spacing:-.035em;text-wrap:pretty}
+.lp-words {font:500 clamp(29px,4.5vw,70px)/1.12 'Geist Variable',sans-serif;letter-spacing:-.035em;text-wrap:pretty}
 .lp-words span {opacity:clamp(.16,calc((var(--p,0) - .2 - var(--w)*.34)*14),1)}
 
 /* shared section type */

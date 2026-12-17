@@ -8,6 +8,9 @@ Keep one container warm for the judging window (17:30-18:20 London), then drop b
     .venv/Scripts/python deploy/warm.py 0     # at 18:20
 (Alternative: MIN_CONTAINERS=1 .venv/Scripts/modal deploy deploy/modal_api.py, then redeploy without it.)
 
+After a redeploy, an idle container from the previous version can keep answering for a few minutes. Check with
+`.venv/Scripts/modal container list` and stop the old one: `.venv/Scripts/modal container stop -y <id>`.
+
 Stop:
     .venv/Scripts/modal app stop freeze-frame-api
 """

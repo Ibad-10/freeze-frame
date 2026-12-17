@@ -6,3 +6,20 @@ FAIL 05 beats and drawings (9071 ms) no drawings on pitch; beats=0
 FAIL 06 tap a drawing -> Why drawer (1059 ms) no visible drawing to tap
 FAIL 07 caption Why? button -> drawer (1457 ms) no Why? button
 PASS 08 Escape closes drawer (1546 ms) 
+FAIL 09 drag a defender -> what-if (13958 ms) locator.waitFor: Timeout 12000ms exceeded.
+FAIL 10 what-if Before/After toggle (1617 ms) no Before toggle
+FAIL 11 load card (1774 ms) no load card found (tab=false)
+FAIL 12 Ask the gaffer (1694 ms) no question box (tab=false)
+FAIL 13 video view (1566 ms) no <video> element (tab=false); credit=false
+FAIL 14 next moment button (1162 ms) no Next moment button visible
+FAIL 15 speed buttons 1x 4x 16x (1159 ms) missing speed button 1×
+PASS 16 keyboard Space/N/Escape/T (8893 ms) space: 22:25 22:26 22:27 | n: title="SPAIN EXPLOIT ENGLAND’S BACK-LINE GAP" | t: canvas 1->0
+FAIL 17 truth scan (1185 ms) no SoccerTrack video credit
+PASS 18 final layout audit (1496 ms) overflowX=false clipped=0 offscreen=0 small=0 overlaps=0 lowContrast=0
+
+1440x900: 6/18 steps passed
+request counts {"/mock/match.json":1,"/mock/moment.json":1,"/mock/whatif.json":1,"/mock/why.json":1,"/mock/video.json":1,"/mock/frames.json":1,"/api/match":4,"/api/ch_stats":14,"/api/load":3,"/api/video":3,"/api/frame":5,"/api/stream":2,"/api/audio/f806c24d22deff25703a.mp3":2,"/api/moment/:id":2,"/api/audio/9bc80cf740be10afe31f.mp3":1,"/api/audio/5c9956be75657dc5c562.mp3":1}
+navigations ["16:46:34 http://localhost:5173/","16:46:42 http://localhost:5173/","16:46:43 http://localhost:5173/app","16:46:43 http://localhost:5173/app","16:47:04 http://localhost:5173/app","16:47:36 http://localhost:5173/app"]
+slow ["2333 ms GET /api/video","2337 ms GET /api/frame","2892 ms GET /api/load","1612 ms GET /api/load","2379 ms GET /api/video","2807 ms GET /api/load"]
+failed ["GET http://localhost:8000/api/match net::ERR_ABORTED","GET http://localhost:8000/api/stream?from=1345&speed=1 net::ERR_ABORTED","GET http://localhost:8000/api/stream?from=1345&speed=1 net::ERR_ABORTED"]
+console 0 pageerrors 0 failed 3 bad 0

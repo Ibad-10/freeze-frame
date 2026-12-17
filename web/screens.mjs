@@ -22,7 +22,7 @@ try {
         [...document.querySelectorAll('button')].filter(b=>b.offsetWidth && (b.offsetWidth<44 || b.offsetHeight<44)).map(b=>b.textContent).join(',')])
       console.log(width,state||'moment','page height / scroll / undersized controls:',...metrics)
     }
-    await page.goto('http://localhost:5173/app?source=mock')
+    await page.goto(`${process.env.WEB_ORIGIN||'http://localhost:5173'}/app?source=mock`)
     await page.locator('[data-player]').first().waitFor()
     await page.evaluate(()=>document.fonts.ready)
     if(!phone) await page.locator('canvas.broadcast').waitFor()

@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, CircleHelp, Crosshair, Ellipsis, Film, MessageCircle, Pause, Pencil, Play, Radio, RotateCcw, SkipForward, UserRound, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, CircleHelp, Crosshair, Ellipsis, Film, MessageCircle, Pause, Pencil, Phone, Play, Radio, RotateCcw, SkipForward, UserRound, Volume2, VolumeX } from 'lucide-react'
 import * as Popover from '@radix-ui/react-popover'
 import { motion, MotionConfig } from 'motion/react'
 import '@fontsource/barlow-condensed/latin-800.css'
 import '@fontsource/barlow-condensed/latin-800-italic.css'
 import '@fontsource-variable/geist'
 import './style.css'
-import { credit, frameAt, matchInfo, named, offline, momentById, playable, playerPhotos, reconnect, stream, request } from './api'
+import { credit, frameAt, matchInfo, named, offline, momentById, playable, playerPhotos, plays, reconnect, stream, request } from './api'
+import type { Area, PlayEvent } from './api'
 import type { AskDrawMeta, AskMark } from './ask/AskPlayer'
 import type { Frame, Insight, Mark, Match, Moment, Answer, Load, Profile, Track, VideoMoment } from './api'
 import { Pitch } from './Pitch'
@@ -16,13 +17,16 @@ import { Ask, FeedVideo, Loads, PlayerInfo, useResource, useVideo } from './Pane
 import { unlockCommentary, useBeats } from './useBeats'
 import { clock, Timeline } from './Timeline'
 import { ClipMonitor, Monitor } from './Monitor'
+import { LiveStrip, MatchPicker, useCommentary } from './Matchday'
 
 const tabs=['Moment','Player','Ask','Video'] as const
+const Call=lazy(()=>import('./Call'))
 const icons=[Crosshair,UserRound,MessageCircle,Film]
 type Tab=typeof tabs[number]
 export function App() {
   const [match,setMatch] = useState<Match>()
   const [sound,start]=useState<boolean>()
+  const [revision,restart]=useState(0)
   const [error,setError] = useState(false)
   useEffect(()=>{matchInfo().then(setMatch).catch(()=>setError(true))},[])
   useEffect(()=>{
@@ -39,21 +43,30 @@ export function App() {
     return ()=>{active=false;clearTimeout(timer)}
   },[match])
   if (!match) return <main className="splash">{error?<><p>Could not load the match.</p><button onClick={()=>location.reload()}>Retry</button></>:<><Radio/> Loading match...</>}</main>
-  return <MotionConfig reducedMotion="user"><Replay key={offline?'offline':'ready'} match={match} sound={sound} startMatch={start}/></MotionConfig>
+  return <MotionConfig reducedMotion="user"><Replay key={`${revision}:${offline}`} match={match} sound={sound} startMatch={start}
+    fromStart={revision>0} change={m=>{setMatch(m);restart(n=>n+1)}}/></MotionConfig>
 }
 
-function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;startMatch:(sound:boolean)=>void}) {
+function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;sound?:boolean;startMatch:(sound:boolean)=>void;change:(m:Match)=>void;fromStart:boolean}) {
   const match=useMemo(()=>source.home.short==='ESP'?{...source,home:{...source.home,color:'#B3122E'}}:source,[source])
   const kickoff=sound===undefined
   const [photos,setPhotos]=useState<Record<string,{photo:string}>>({})
   useEffect(()=>{playerPhotos(match).then(setPhotos).catch(()=>setPhotos({}))},[match])
   const [pen,setPen]=useState(false)
+  const [call,phone]=useState(false)
+  const [area,box]=useState<Area>()
+  const [events,setEvents]=useState<PlayEvent[]>([])
+  const [live,setLive]=useState(false)
+  const [liveStatus,setLiveStatus]=useState('')
+  useEffect(()=>{
+    if(match.match_id==='3943043')plays().then(setEvents).catch(()=>setEvents([]))
+  },[match])
   const [questionInk,annotate]=useState<{marks:AskMark[];meta?:AskDrawMeta}>()
   const list = useMemo(()=>[...match.moments_index].sort((a,b)=>a.t-b.t),[match])
   const start = match.t0 ?? 0
   const finish = match.duration_s
   const opener=list.find(m=>m.kind==='line_gap')??list[0]
-  const [from,setFrom] = useState(opener ? Math.max(start,opener.t-7) : start)
+  const [from,setFrom] = useState(opener && !fromStart && match.source!=='video' ? Math.max(start,opener.t-7) : start)
   const [three,setThree]=useState(()=>!matchMedia('(max-width:760px), (pointer:coarse)').matches)
   const [hovered,hover]=useState('')
   const [tab,setTab]=useState<Tab>(match.source==='video'?'Video':'Moment')
@@ -92,6 +105,7 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
   const [monitor,inspect]=useState('')
   const [track,setTrack]=useState<number>()
   const [trackTime,setTrackTime]=useState(0)
+  const [clipRunning,runClip]=useState(false)
   const [pinned,pin]=useState<Profile>()
   const [risks,remember]=useState<Record<string,string>>({})
   const high=useMemo(()=>{
@@ -122,16 +136,21 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
   const time = frame?.t ?? from
   const next = list.find(m=>m.t>time) || list[0]
   const playing = !kickoff && mode==='play'
-  const beat = useMemo(()=>{
-    if(tab==='Video')return videoMoment?.beats[videoBeat]
+  const clip=tab==='Video'
+  const players=frame?.players??[]
+  const liveLine=useCommentary(clip?video.data?.clip||'':match.match_id,clip?trackTime:time,
+    !kickoff && (clip?clipRunning && !videoMoment && !moment:playing && tab==='Moment'),events,players,clip?video.data:undefined)
+  const analysis = useMemo(()=>{
+    if(tab==='Video')return videoMoment?.beats[videoBeat]??(match.source==='video'?moment?.beats[index]:undefined)
     if(tab==='Ask')return answer?{...answer,say:answer.answer,draw:answer.draw??[]}:undefined
     if(trial)return trial.result?{say:trial.result.say,draw:[]}:undefined
     return moment?.beats[index]
-  },[tab,answer,trial,moment,index,videoMoment,videoBeat])
-  const voice=useBeats(beat,!!why || !!monitor || tab==='Player',()=>{
+  },[tab,answer,trial,moment,index,videoMoment,videoBeat,match.source])
+  const voice=useBeats(analysis??liveLine,!!why || !!monitor || tab==='Player' || call,()=>{
     if(videoMoment && videoBeat<videoMoment.beats.length-1)setVideoBeat(videoBeat+1)
-    if(tab==='Moment' && !trial && moment && index<moment.beats.length-1)setIndex(index+1)
-  })
+    if((tab==='Moment'||(clip && match.source==='video')) && !trial && moment && index<moment.beats.length-1)setIndex(index+1)
+  },!!liveLine && !analysis)
+  const beat=voice.beat
   useEffect(()=>{voice.mute(!sound)},[sound])
   function begin(withSound:boolean) {
     if(withSound)unlockCommentary()
@@ -145,10 +164,16 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
   },[kickoff,from])
   const drawings=voice.drawings
   const monitored=frame?.players.find(p=>p.id===monitor)
-  const ink={marks:questionInk?.marks??beat?.draw?.slice(0,2)??[],
-    audio:questionInk?.meta?.audio??voice.audio,words:questionInk?.meta?.words??beat?.word_times??beat?.say.split(/\s+/).map(w=>({w})),
-    playing:!!questionInk || (!!beat && !voice.status.startsWith('Loading') && !why && !monitor),penEnabled:pen,
-    onMarkClick:(m:{why_id?:string})=>{if(m.why_id)setWhy(m.why_id)}}
+  const recent=playing && !clip?events.filter(e=>time>=e.t && time-e.t<2).slice(-2):[]
+  const namedRefs=liveLine?.refs?.filter(id=>{
+    const name=players.find(p=>p.id===id)?.short_name?.split(' ').at(-1)
+    return !name || liveLine.say.split(/\s+/).slice(0,voice.word+1).join(' ').includes(name)
+  })??[]
+  const ink={marks:questionInk?.marks??(analysis?drawings:[
+    ...recent.map(e=>({kind:'arrow',tone:e.kind==='Carry'?'good':'neutral',points:e.points,id:`${e.id}-${e.t}`,live:true})),
+    ...namedRefs.map(id=>({kind:'ring',refs:[id],live:true}))
+  ]),audio:questionInk?.meta?.audio,words:questionInk?.meta?.words,playing:!!questionInk,penEnabled:pen,
+    onMarkClick:analysis||questionInk?(m:{why_id?:string})=>{if(m.why_id)setWhy(m.why_id)}:undefined}
   const player=frame?.players.find(p=>p.id===(hovered || selected))
   const focus=useMemo(()=>{
     if(!moment) return
@@ -161,7 +186,7 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
   function freeze(m:Moment) {
     failedJump.current=undefined
     closeMonitor()
-    setTab('Moment')
+    setTab(match.source==='video'?'Video':'Moment')
     expand(false)
     setMoment(m)
     setIndex(0)
@@ -176,7 +201,8 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
   function reset() {clear(); select('');hover('')}
   function switchTab(nextTab:Tab) {
     closeMonitor()
-    if(nextTab!=='Video')freezeClip()
+    if(nextTab!=='Ask')box(undefined)
+    if(nextTab!=='Video'){freezeClip();runClip(false);setTrackTime(0)}
     setTab(nextTab)
     if(nextTab==='Video' && playing && match.source!=='video') setMode('pause')
     if(nextTab==='Ask' && playing) setMode('pause')
@@ -190,11 +216,13 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
     asking('busy')
     respond(undefined)
     try {
-      const result=await request<Answer>('ask',{question,t:time})
+      const players_in_area=area?frame?.players.filter(p=>p.x>=area.x0 && p.x<=area.x1 && p.y>=area.y0 && p.y<=area.y1).map(p=>p.id):undefined
+      const result=await request<Answer>('ask',{question,t:time,area,players_in_area})
       if(id===pending.current){respond(result);asking('idle')}
     } catch {if(id===pending.current)asking('error')}
   }
   function leave() {
+    box(undefined)
     freezeClip()
     closeMonitor()
     reset()
@@ -218,8 +246,19 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
     if (playing) setMode('pause')
     else play(mode==='end'?start:time+(moment ? .1 : 0))
   }
+  async function toggleLive(){
+    if(live){setLive(false);setLiveStatus('');return}
+    setLiveStatus('Connecting to live feed…')
+    try{
+      await request('live/start',{t:time,speed:1})
+      setLive(true)
+      setSpeed(1)
+      play(time)
+      setLiveStatus('Live feed: Euro 2024 final replayed at real speed')
+    }catch{setLiveStatus('Live feed unavailable · using replay')}
+  }
   function jump(mark:Mark) {
-    if(mode==='loading' && mark.moment_id===failedJump.current?.moment_id)return
+    if(mode==='loading')return
     failedJump.current=mark
     const id=++pending.current
     leave()
@@ -252,14 +291,12 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
     return ()=>window.removeEventListener('keydown',keys)
   })
   const featured = moment || failedJump.current
-  const clip=tab==='Video'
   const slim=tab==='Moment' && !featured && !monitor
-  const players=frame?.players??[]
   const words=beat?.say.trim().split(/\s+/)??[]
   const current=voice.word<0?words.length-1:voice.word
-  const caption=<span className="spoken">{words.slice(0,current+1).map((w,i)=><span key={i} className={i===current?'now':''}>{named(w,players)} </span>)}</span>
+  const caption=<span className="spoken">{words.slice(0,current+1).map((w,i)=><span key={i} className={i===current?'now':''}>{named(w,clip?[]:players)} </span>)}</span>
   const whyId=drawings[0]?.why_id || beat?.draw[0]?.why_id
-  const chips=moment?.chips?.map(q=>named(q,players))??[]
+  const chips=area?["What's happening here?","Who's overloaded?","Is this space dangerous?"]:moment?.chips?.map(q=>named(q,players))??[]
   return <main className={`wrap ${playing?'playing':''} ${featured?'stopped':''} ${three?'cinema':''} ${slim?'slim':''} ${kickoff?'ready':''}`}
     onPointerMove={e=>{
       if(e.pointerType!=='mouse')return
@@ -278,37 +315,43 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
         <i style={{background:match.away.color}}/><strong>{match.away.short}</strong>
         <time>{frame?.clock ?? clock(time)}</time>
       </div>
+      <div className="header-tools">
+      <MatchPicker match={match} change={m=>{startMatch(!voice.muted);change(m)}}/>
+      <button className="call-link" aria-label="Call the Gaffer" onClick={()=>phone(true)}><Phone size={16}/><span>Call the Gaffer</span></button>
       <Popover.Root><Popover.Trigger className="settings" aria-label="Playback settings"><Ellipsis/></Popover.Trigger>
         <Popover.Portal><Popover.Content align="end" sideOffset={8} className="settings-panel">
           <div className="eyebrow">Replay speed</div>
-          <div className="speeds">{[1,4,16].map(s=><Popover.Close key={s} aria-pressed={s===speed} onClick={()=>{setSpeed(s);if(playing)setFrom(time)}}>{s}×</Popover.Close>)}</div>
+          <div className="speeds">{[1,4,16].map(s=><Popover.Close key={s} aria-pressed={s===speed} onClick={()=>{setLive(false);setLiveStatus('');setSpeed(s);if(playing)setFrom(time)}}>{s}×</Popover.Close>)}</div>
+          {!match._synthetic && <Popover.Close onClick={toggleLive}>{live?'Replay mode':'Live feed'}</Popover.Close>}
           <Popover.Close onClick={()=>setThree(!three)}>{three?'2D · Top down':'3D · Broadcast'}</Popover.Close>
           <button onClick={voice.toggle}>{voice.muted?<VolumeX size={17}/>:<Volume2 size={17}/>} Commentary {voice.muted?'off':'on'}</button>
         </Popover.Content></Popover.Portal>
-      </Popover.Root>
+      </Popover.Root></div>
     </header>
     <div className={`deck ${clip?'video-open':''}`}>
       <section className="stage">
         <div className="station">
-          <span className="live"><i/> Replay · Live pipeline</span>
+          <span className="live"><i/> {live?'Live feed':'Live · Replay'}</span>
+          {liveStatus && <span className="offline">{liveStatus}</span>}
           {match._synthetic && <span className="synthetic">Synthetic</span>}
           {offline && <span role="status" className="offline">Backend offline · retrying</span>}
-          {moment && !clip && !monitor && <span className="direction">Drag a player <ArrowRight size={16}/></span>}
+          {moment && !clip && !monitor && <span className="direction">Drag a player or select an area <ArrowRight size={16}/></span>}
           {!kickoff && <button className="pen-toggle" aria-label="Draw on screen" aria-pressed={pen} onClick={()=>setPen(!pen)}><Pencil size={17}/></button>}
         </div>
+        {slim && playing && frame && <LiveStrip match={match} frame={frame} inspect={viewPlayer} jump={jump}/>}
         <div className="surface">
-          {clip ? video.data?<FeedVideo video={video.data} match={match} time={time} speed={speed} playing={playing} retry={video.retry} pick={pick} track={track} radar={radar} useLocal={video.useLocal} onTrackTime={setTrackTime} ink={ink} freeze={videoMoment} onFreeze={freezeClip}/>:video.status :
-          frame && <Pitch match={match} frame={frame} frozen={!!moment} ink={ink} drawings={drawings} old={[]} onWhy={setWhy}
+          {clip ? video.data?<FeedVideo video={video.data} match={match} time={time} speed={speed} playing={playing} retry={video.retry} pick={pick} track={track} radar={radar} useLocal={video.useLocal} onTrackTime={setTrackTime} onRunning={runClip} ink={ink} freeze={videoMoment} onFreeze={freezeClip}/>:video.status :
+          frame && <Pitch match={match} frame={frame} frozen={!!moment} ink={ink} area={area} askArea={a=>{box(a);switchTab('Ask');respond(undefined)}} hint={!!moment && !trial && !monitor && tab==='Moment' && !pen} defender={moment?.beats.flatMap(b=>b.draw).find(d=>['link','line','gap'].includes(d.type))?.refs[0]}
             three={three} fallback={()=>setThree(false)} focus={focus} hover={hover}
             trial={trial} after={after} selected={selected} select={select} inspect={viewPlayer} high={high} move={m=>{if(moment){inspect('');expand(false);setTab('Moment');run(moment.moment_id,m)}}}/>}
           {!clip && !monitor && player && (!trial || hovered || tab==='Player') && <PlayerInfo player={player} color={match[player.team].color} photo={photos[player.id]?.photo} row={separate?undefined:loads.data?.players.find(p=>p.id===player.id)} source={loads.data?.source}/>}
           {moment && <div className="flash" key={moment.moment_id}/>}
           {!kickoff && (!frame||mode==='error') && <div className="status">{mode==='error'?<button onClick={()=>failedJump.current?jump(failedJump.current):play(time)}>Reconnecting… Retry now</button>:'Connecting to replay...'}</div>}
         </div>
-        {clip && !videoMoment && <div className="caption"><Film/>{video.data && playable(video.data)?credit(video.data):'Video tracking'}</div>}
+        {clip && !beat && <div className="caption"><Film/>{video.data && playable(video.data)?credit(video.data):'Video tracking'}</div>}
         {!monitor && beat && tab!=='Player' && <div className="caption">
           <button className={`voice ${voice.speaking && !voice.muted?'speaking':''}`} aria-label={voice.muted?'Enable audio':'Mute audio'} onClick={voice.toggle}>
-            <span className="wave">{[1,2,3,4,5].map(i=><i key={i}/>)}</span> Gaffer {voice.muted?<VolumeX size={17}/>:<Volume2 size={17}/>}
+            <span className="wave">{[1,2,3,4,5].map(i=><i key={i}/>)}</span> {voice.live?'Commentary':'Gaffer'} {voice.muted?<VolumeX size={17}/>:<Volume2 size={17}/>}
             {voice.status && <small>{voice.status}</small>}
           </button>
           {caption}
@@ -333,6 +376,7 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
         tab==='Ask'?<Ask answer={answer} busy={askState==='busy'} error={askState==='error'} submit={ask} chips={chips}/>:
         tab==='Video'?<div className="tools video-panel"><h2>{videoMoment?.title||'Video tracking'}</h2>
           <div className="radar-slot" ref={setRadar}/>
+          {video.data && /soccertrack/i.test(credit(video.data)) && <small>SoccerTrack players are anonymised</small>}
           {video.data && playable(video.data) && <><div className="compute"><Film size={20}/> {video.data._synthetic?'Synthetic · ':''}{video.data.frames_processed.toLocaleString('en-GB')} frames · {video.data.gpu_containers} Modal {video.data.gpu} GPUs · {+(video.data.ms/1000).toFixed(1)} s</div>
           {video.data.timings?.chunks && <div className="video-tiles" aria-label="Video processing chunks">{video.data.timings.chunks.map((c,i)=><span key={c.chunk} style={{animationDelay:`${i*60}ms`}} title={`${c.frames} frames · ${c.total_s} s`}>{c.frames}</span>)}</div>}
           <p>{match.source==='video'?'Match camera':'Separate tracking clip'} · {video.data.fps} fps</p></>}
@@ -359,7 +403,8 @@ function Replay({match:source,sound,startMatch}:{match:Match;sound?:boolean;star
     </div>
     <Timeline start={start} finish={finish} time={time} list={list} play={play} jump={jump}/>
     {insight && <div className="ticker"><Radio size={16}/>{clock(insight.t)} &nbsp; {insight.text}</div>}
-    <footer><span>Built at Craven Cottage · Cottage Clásico '26</span><span>{match.source==='statsbomb' && !match._synthetic?'Events: StatsBomb open data · ':''}{match.source==='metrica'?'Tracking: Metrica sample data ':''}{!clip && video.data && playable(video.data) && credit(video.data)}</span></footer>
+    <footer><span>Built at Craven Cottage · Cottage Clásico '26</span><span>{match.source==='statsbomb' && !match._synthetic?'Events: StatsBomb open data · Positions reconstructed from 360 snapshots · ':''}{match.source==='metrica'?'Tracking: Metrica sample data ':''}{video.data && playable(video.data) && (!clip || beat) && credit(video.data)}</span></footer>
+    {call && <Suspense fallback={<div className="status">Opening call…</div>}><Call t={time} player={monitored?.short_name||monitored?.name||''} close={()=>phone(false)}/></Suspense>}
     {why && <Why id={why} players={clip?[]:players} clip={videoMoment} close={()=>setWhy('')} trace={clip?videoMoment?.trace_url:monitor?undefined:tab==='Ask'?answer?.trace_url:moment?.trace_url}/>}
     {kickoff && <div className="kickoff" role="dialog" aria-modal="true" aria-label="Kick off">
       <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>

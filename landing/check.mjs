@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium, devices } from '../web/node_modules/playwright/index.mjs'
-const base = 'http://localhost:5173'
+const base = process.env.BASE || 'http://localhost:5173'
 const browser = await chromium.launch({ headless: true, args: ['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist'] })
 try {
   const page = await browser.newPage({ viewport:{width:1440,height:900} })
@@ -49,6 +49,10 @@ try {
   await page.locator('.wrap, .splash, main').first().waitFor()
   assert.equal(await page.locator('.lp').count(), 0)
   console.log('PASS: one click from the landing opens the app at', new URL(page.url()).pathname)
+  await page.goBack()
+  await page.locator('.lp-hero').waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains('lp-page')), true)
+  console.log('PASS: the back button returns to the landing page')
   assert.deepEqual(errors, [])
   await page.close()
 

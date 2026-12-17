@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import NumberFlow from '@number-flow/react'
 import { BadgeCheck, CircleAlert, Cpu, ExternalLink, RotateCcw, X } from 'lucide-react'
 import { displayPlayer, mock, named, request } from './api'
 import type { Control, Evidence, Match, Move, Player, Simulation, VideoMoment } from './api'
@@ -43,11 +44,18 @@ export function Why({id,close,trace,players,clip}:{id:string;close:()=>void;trac
         {data._synthetic && <p className="notice">Synthetic {data.why_id!==id?'example · different drawing':'evidence'}</p>}
         <h2>{named(data.claim,players)}</h2>
         <p>References: {named(data.refs.join(' · '),players) || 'None'}</p>
-        <div className="eyebrow">{data.engine && data.engine!=='none'?data.engine:'ClickHouse'} SQL</div>
-        <pre>{data.sql?data.sql.slice(0,Math.floor(data.sql.length*step/60)):'No query for this drawing.'}</pre>
-        {step>=60 && <dl>{(['computed','claimed','tolerance'] as const).map(key=><div key={key}><dt>{key}</dt><dd>{data[key]??'—'}</dd></div>)}</dl>}
+        {data.refs.length===2 && /gap|distance/i.test(data.claim) && <svg viewBox="0 0 300 56" width="100%" aria-label="Measured gap">
+          <path d="M25 28H275" stroke="white" strokeDasharray="4 3"/><circle cx="24" cy="28" r="12" fill="white"/><circle cx="276" cy="28" r="12" fill="white"/>
+          <rect x="105" y="10" width="90" height="36" fill="#222" rx="8"/><text fill="white" x="150" y="34" textAnchor="middle">{data.computed} m</text>
+        </svg>}
+        {step>=40 && <dl>{(['computed','claimed','tolerance'] as const).map(key=><div key={key}><dt>{key==='computed'?'Measured':key==='claimed'?'Gaffer':'Tolerance'}</dt><dd>{typeof data[key]==='number'?<NumberFlow value={data[key]} format={{maximumFractionDigits:4}}/>:data[key]??'—'}</dd></div>)}</dl>}
         {step>=80 && <p style={{animation:'in .22s'}} className={data.verified?'verified':'warning'}>{data.verified?<BadgeCheck/>:<CircleAlert/>}{data.corrected?'Corrected by verifier':data.verified?'Verified':'Not verified'}</p>}
-        <p>{data.model}</p><Trace url={data.trace_url || data.langfuse_url || trace}/>
+        <p>{data._synthetic?'Synthetic example':`Source: ${clip?'Video tracking':data.engine||'Match data'}`}</p>
+        <details><summary>For analysts: show the query</summary>
+          <pre>{data.sql?data.sql.slice(0,Math.floor(data.sql.length*step/60)):'No query for this drawing.'}</pre>
+          <p>{data.model}</p><Trace url={data.trace_url || data.langfuse_url || trace}/>
+        </details>
+        <p><a href="/METHODS.md" target="_blank" rel="noreferrer">How is this calculated?</a></p>
       </>}
     </article>
   </dialog>

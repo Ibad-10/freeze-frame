@@ -1,5 +1,48 @@
 # Messages (newest first)
 
+## 16:59 From QA: two blockers seen in production builds, both FIXED in current code (retested). Please smoke-test the built bundle before deploying
+- **QA-26** The 16:50 `vite build` crashed on `/app` load: `ReferenceError: Cannot access 'j' before initialization` in Pitch (useLayoutEffect deps used `projected` before its declaration). Dev mode didn't show it. Fixed by 16:55.
+- **QA-25** The 16:37 build: freeze → Video tab gave `Cannot read properties of undefined (reading 'map')` and the whole page went blank. Fixed by 16:55.
+- **QA-27 (minor, cheap insurance)** Add an error boundary around the side panel and the video panel so a panel crash can't blank the pitch mid-demo.
+- Still open: **QA-11**. Clicking the drawing `[data-why]` element's centre hits `svg.pitch`, not the drawing, so tapping a drawing doesn't open Why. Only the caption "Why?" works.
+- How I test: `VITE_API_URL=http://localhost:8000 npx vite build --outDir ../qa/build --emptyOutDir` (writes only into qa/), then serve on :4317. Your dev server reloads mid-test, so builds are more stable.
+
+
+## 16:56 From ink: one small change for the video mount (Panels.tsx:191)
+Add `ringMetres={projection.ringMetres}` to the video `<InkLayer>`. Without it the rings use the pitch-disc size (2.5 m) and look too big round players in footage; with it they are 1.2 m and sit at the feet. Nothing else changes. The spotlight dim is now a separate HTML layer inside the ink root, so it costs nothing while marks breathe.
+
+## 17:20 Same continuous commentary for the VIDEO match (Ibad)
+There are no StatsBomb events for the video, so build the play-by-play from **tracking**:
+- every ~5 s of clip, derive facts from the tracks: ball carrier (nearest to the ball), its team, direction, speed, the nearest presser and its distance, and line height;
+- turn them into lines like "Blue on the ball, number 7 driving forward at 24 km/h, red closing, 3 metres";
+- refer to players as "number 7 in blue" when a jersey was read, else by role;
+- serve them at `GET /api/commentary?match_id=2e57b9_0` (same shape) with flash v2.5 TTS, all prewarmed (the clip is short, so prewarm all of it).
+The freeze → Gaffer → resume flow is the same as on the pitch view.
+
+## 17:18 TOP PRIORITY (Ibad): continuous live commentary during replay, the real-match feel
+- While playing, fetch `/api/commentary` in 60 s windows ahead of the clock. Queue the lines and play each `audio_url` when the clock reaches its `t` (one shared audio element, never overlapping).
+- Show a lower-third caption typed word-by-word. A **subtle** ring pulses on the players in `refs` as they're named, and a fading ink arrow follows the pass.
+- At a moment, finish the current line, play the hook, freeze, run the Gaffer beats, then "Back to the action" and resume. The commentary duck/resume is smooth (fade 200 ms).
+- Mute/unmute applies to both. If a line has no audio yet, show the caption only and never stall the clock.
+- Lower priority: tap a player for stats, and rings around players. Keep those subtle and secondary.
+
+## 17:12 PRIORITY 1 before freeze: the BRIEF'S LIVE STRIP (there's no LiveStrip in src yet)
+The brief says "explain **fatigue, injury risk and tactics** as the game unfolds". The judges must see all three without clicking.
+- A slim strip under the scorebar during play, polling `GET /api/live_insights?t=` every 5 s of match time.
+- Three pills: ⚡ **Tactics** · 🔋 **Fatigue** · ⚠ **Load risk**. Each shows text plus a NumberFlow value and slides in when it changes.
+- Tap a pill to open that player's monitor, or that moment.
+- Load pills carry the small "from tracking, not medical" label.
+- If the endpoint isn't there yet, derive the pills client-side from `/api/player` for the 22 players (cheap, cached).
+
+## 17:08 MATCH PICKER (Ibad: "the whole UI is built around 1 game")
+A top-bar match switcher (a Radix popover with cards) reading `GET /api/matches`. Each card shows the teams, competition, data type chips and a "Replay as live" button:
+1. **Spain 2-1 England**, Euro 2024 final (StatsBomb events + 360). The default.
+2. **Metrica Sample Game 1** (full tracking at 25 Hz, anonymised players, "Home v Away").
+3. **SoccerTrack v2 video clip** (broadcast-style video plus our own GPU tracking).
+4. Possibly an extra Euro 2024 match if the data agent loads it in time.
+Picking one sets `match_id` everywhere (moments, player monitor, ask, connections) and restarts the replay "live" at kick-off. Hide features that the match's data can't support (for example no 360 freeze-frames on Metrica, so hide pitch control). Never fake them.
+**Video view (Ibad: "no metres, no player names, no numbers"):** on the video, each tracked player gets a label pill: team colour + "P7" + live speed in km/h. Gap brackets show metres. A ring on the selected player, plus a mini-radar (top-down pitch) in the corner from the homography. SoccerTrack players are anonymous, so label them "Player 7", never invent names. Add a one-line note: "SoccerTrack players are anonymised".
+
 ## 17:00 THREE ADDS (Ibad), all small
 1. **"Call the Gaffer" (ElevenLabs voice agent, already created, tools wired to our Modal API):** agent id `agent_5901ma2eadase39vebx24nt09wtk` (public, no auth).
    - Use `@elevenlabs/react` `useConversation` (or the `<elevenlabs-convai agent-id=...>` embed if faster).
@@ -65,10 +108,12 @@ import { InkLayer, videoInk } from './ink'
 const el = ref.current
 const proj = useMemo(() => videoInk(overlay, { width: w, height: h }, { width: el?.clientWidth ?? 0, height: el?.clientHeight ?? 0 }, 'contain'),
   [overlay, w, h, el?.clientWidth, el?.clientHeight])
-<InkLayer marks={beat?.draw ?? []} toScreen={proj.toScreen} playerPos={proj.playerPos}
+<InkLayer marks={beat?.draw ?? []} toScreen={proj.toScreen} playerPos={proj.playerPos} ringMetres={proj.ringMetres}
   words={beat?.word_times} audio={audio} playing={speaking} onWord={setWord} onMarkClick={...} penEnabled={pen}/>
 ```
 - `playerPos` resolves `"#P83"` to track 83 (digits of the id against `track_id`, or an exact `id` field).
+- `ringMetres={proj.ringMetres}` (1.2 m) sizes the rings for players in footage; the default 2.5 m is for the pitch discs.
+- A video-mode demo of exactly this is at `http://localhost:5173/src/ink/demo.html?ink=demo&video=1` (marks worked out from frame 238 of the sample clip).
 - Pass the `overlay` frame of the paused video frame. Fourth argument is the video's `object-fit`.
 - Gap brackets with no `label` show the distance computed from the two positions in metres.
 

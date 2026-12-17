@@ -49,7 +49,7 @@ try {
     if(['why','load','ask','player'].includes(path))return send(fixture(path))
     return route.fulfill({headers,status:404})
   })
-  await page.goto('http://localhost:5173/app')
+  await page.goto(`${process.env.WEB_ORIGIN||'http://localhost:5173'}/app`)
   await page.getByRole('button',{name:/Kick off/}).click()
   await page.locator('.ticker').getByText(/Test commentary/).waitFor()
   await page.getByText('11.4 m').first().waitFor()

@@ -14,6 +14,13 @@ export type Frame = {t:number; clock:string; score:Record<Side,number>; period:n
 export type Mark = {moment_id:string; title:string; kind:string; kind_label?:string;side?:string;t:number}
 export type NetworkNode=XY & {name:string;num:number;team:string;actions:number}
 export type Edge={from:string;to:string;passes:number;explain:string}
+export type PlayEvent={id:string;t:number;kind:string;points:number[][]}
+export type Area={x0:number;x1:number;y0:number;y1:number}
+export async function plays():Promise<PlayEvent[]> {
+  const res=await fetch('/plays_3943043.json',{signal:AbortSignal.timeout(4000)})
+  if(!res.ok)throw Error('Events missing')
+  return res.json()
+}
 export type Network={source:string;sql:string;buckets:{until_min:number;nodes:Record<string,NetworkNode>;edges:Edge[]}[]}
 export async function network(video:boolean):Promise<Network> {
   const r=await fetch(video?'/video/support_network.json':'/players/network_3943043.json',{signal:AbortSignal.timeout(4500)})
@@ -28,6 +35,19 @@ export async function playerPhotos(match:Match):Promise<Record<string,{photo:str
 }
 export type Draw = {type:string; refs:string[]; points?:number[][]; label?:string; color?:string; why_id:string;at_word?:number}
 export type Beat = {say:string; draw:Draw[]; audio_url?:string; word_times?:{word:string; start_s:number}[]}
+export type Line=Beat & {t:number;refs?:string[];kind?:string}
+export type Fixture={match_id:string;title:string;competition?:string;sources:string[]}
+export type LiveItem={kind:'tactics'|'fatigue'|'load';text:string;value?:number;player_id?:string;moment_id?:string;at_t?:number}
+export async function commentary(id:string,start:number){
+  const data=await request<Line[]|{lines:Line[]}>(`commentary?match_id=${encodeURIComponent(id)}&from_t=${start}&to_t=${start+60}`)
+  return (Array.isArray(data)?data:data.lines).filter(l=>l.say && Number.isFinite(l.t)).map(l=>({...l,draw:l.draw??[]}))
+}
+export async function selectFixture(id:string) {
+  const match=await request<Match>(`match?match_id=${encodeURIComponent(id)}`)
+  if(match.match_id!==id || !match.home || !match.away || !Array.isArray(match.moments_index))throw Error('Match not ready')
+  selectedMatch=id
+  return match
+}
 export type Moment = Mark & {freeze_frame:Frame; beats:Beat[]; chips:string[]; verified:boolean; trace_url:string}
 export type Insight = {t:number; text:string; refs:string[]}
 export type Control = {w:number;h:number;cells:number[]}
@@ -37,7 +57,7 @@ export type Evidence = {why_id:string;claim:string;refs:string[];sql:string;comp
 export type LoadRow = {id:string;name:string;series:number[];team:string;pct_change:number;red_zone:boolean;note:string;baseline:number;load_risk?:{level:string}}
 export type Load = {players:LoadRow[];metric:string;window_min:number;source?:string;_synthetic?:boolean}
 export type Answer = {answer:string;code:string;sandbox?:{ms:number;exit_code:number};trace_url?:string;draw:Draw[];_synthetic?:boolean}
-export type Track = XY & {px:number;py:number;track_id:number;team:Side;id?:string}
+export type Track = XY & {px:number;py:number;track_id:number;team:Side;id?:string;jersey?:number}
 export type Overlay = {frame:number;players:Track[];ball?:XY & {px:number;py:number}}
 export type VideoMoment=Mark & {beats:Beat[];trace_url?:string}
 export async function videoMoments(video:Video):Promise<VideoMoment[]> {
@@ -68,7 +88,7 @@ export async function videoMoments(video:Video):Promise<VideoMoment[]> {
       {type:'run_arrow',refs:[`#P${runner.track_id}`],points:[[a.x-8,runner.y]],at_word:6,why_id}]}
   ]}]
 }
-export type Video = {clip_url:string;fps:number;gpu?:string;gpu_containers:number;frames_processed:number;ms:number;status:string;overlay_frames:Overlay[];width?:number;height?:number;_synthetic?:boolean;team_colors?:Record<Side,string>;label?:string;timings?:{chunks?:{chunk:number;frames:number;total_s:number}[]}}
+export type Video = {clip?:string;clip_url:string;fps:number;gpu?:string;gpu_containers:number;frames_processed:number;ms:number;status:string;overlay_frames:Overlay[];width?:number;height?:number;_synthetic?:boolean;team_colors?:Record<Side,string>;label?:string;timings?:{chunks?:{chunk:number;frames:number;total_s:number}[]}}
 export type Forecast = {
   horizon_min:number;metric:string;p10:number[];p50:number[];p90:number[]
   below_80pct_at_min:number|null;n_sims:number;gpu?:{containers:number;ms:number};method:string
@@ -91,8 +111,11 @@ export function credit(video:Video) {
 const base = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV?'http://localhost:8000':'mock')).replace(/\/+$/, '')
 export let mock = base === 'mock' || new URLSearchParams(location.search).get('source')==='mock'
 export let offline=false
+let selectedMatch=''
 export function media(path:string) {
-  return new URL(path, new URL((mock ? '' : base)+'/', location.origin)).href
+  const url=new URL(path, new URL((mock ? '' : base)+'/', location.origin))
+  if(selectedMatch && /^\/api\/(player|ask)\//.test(path))url.searchParams.set('match_id',selectedMatch)
+  return url.href
 }
 export function clipUrl(path:string) {
   if(path.startsWith('/video/')) return path
@@ -121,9 +144,11 @@ export function narration(path:string) {
   return audioFiles.get(url)!
 }
 export async function request<T>(path:string, body?:unknown, useMock=mock):Promise<T> {
-  const url = useMock ? `/mock/${path.split('/')[0]}.json` : `${base}/api/${path}`
+  const scope=selectedMatch && !/[?&]match_id=/.test(path) && path!=='matches'
+    ?`${path.includes('?')?'&':'?'}match_id=${encodeURIComponent(selectedMatch)}`:''
+  const url = useMock ? `/mock/${path.split(/[/?]/)[0]}.json` : `${base}/api/${path}${scope}`
   const response = await fetch(url, {
-    signal:AbortSignal.timeout(path==='match'||path==='video'?2500:body?50000:30000),
+    signal:AbortSignal.timeout(/^(match|video|live_insights|live\/start|moments\?)/.test(path)?2500:body?50000:30000),
     ...(!useMock && body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {})
   })
   if (!response.ok) throw Error(`${path.split('/')[0]} unavailable (${response.status})`)
@@ -162,7 +187,7 @@ export async function matchInfo() {
 
 const momentRequests=new Map<string,Promise<Moment>>()
 export function momentById(id:string) {
-  const key=`${mock}:${id}`
+  const key=`${mock}:${selectedMatch}:${id}`
   const existing=momentRequests.get(key)
   if(existing)return existing
   const pending=request<Moment>(`moment/${encodeURIComponent(id)}`).catch(e=>{momentRequests.delete(key);throw e})
@@ -192,7 +217,7 @@ export function stream(match:Match, from:number, speed:number, feed:Feed) {
     tick()
     return ()=>{active=false; clearInterval(timer)}
   }
-  const src = new EventSource(`${base}/api/stream?from=${from}&speed=${speed}`)
+  const src = new EventSource(`${base}/api/stream?from=${from}&speed=${speed}${selectedMatch?`&match_id=${encodeURIComponent(selectedMatch)}`:''}`)
   let watchdog = setTimeout(fail,30000)
   function close() {clearTimeout(watchdog); src.close()}
   function fail() {close(); feed.error()}

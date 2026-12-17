@@ -1,0 +1,149 @@
+import { useEffect, useMemo, useState } from 'react'
+import * as Popover from '@radix-ui/react-popover'
+import NumberFlow from '@number-flow/react'
+import { BatteryMedium, ChevronDown, TriangleAlert, Zap } from 'lucide-react'
+import { commentary, mock, named, request, selectFixture } from './api'
+import type { Fixture, Frame, Line, LiveItem, Mark, Match, Player, PlayEvent, Profile, Track, Video } from './api'
+
+export function MatchPicker({match,change}:{match:Match;change:(match:Match)=>void}) {
+  const [items,list]=useState<Fixture[]>()
+  const [busy,wait]=useState(false)
+  const [error,fail]=useState(false)
+  async function load(){
+    fail(false)
+    try{
+      const data=await request<Fixture[]|{matches:Fixture[]}>('matches')
+      list(Array.isArray(data)?data:data.matches)
+    }catch{fail(true)}
+  }
+  async function choose(id:string){
+    wait(true)
+    try{change(await selectFixture(id))}
+    catch{fail(true);wait(false)}
+  }
+  if(mock)return null
+  return <Popover.Root onOpenChange={open=>{if(open && !items)load()}}>
+    <Popover.Trigger className="matches" aria-label="Switch match">Matches <ChevronDown size={14}/></Popover.Trigger>
+    <Popover.Portal><Popover.Content className="settings-panel fixture-list" sideOffset={8} collisionPadding={10}>
+      <div className="eyebrow">Match centre</div>
+      {items?.map(item=><section key={item.match_id}>
+        <strong>{item.title}</strong>
+        <small>{item.competition} · {item.sources?.join(' + ')}</small>
+        <button disabled={busy} aria-label={`Replay as live: ${item.title}`} onClick={()=>choose(item.match_id)}>Replay as live</button>
+      </section>)}
+      {!items && <p>{match.title}</p>}
+      {error?<button onClick={load}>Match unavailable · Retry</button>:!items && <p>Loading matches...</p>}
+    </Popover.Content></Popover.Portal>
+  </Popover.Root>
+}
+
+export function trackSpeed(video:Video,frame:number,track:Track) {
+  const span=Math.round(video.fps/2)
+  const before=video.overlay_frames[frame-span]
+  const p=before?.frame===frame-span && before.players.find(q=>q.track_id===track.track_id)
+  if(!p)return
+  return Math.round(3.6*Math.hypot(track.x-p.x,track.y-p.y)*video.fps/span)
+}
+
+// Only describe observations. Camera track IDs aren't shirt numbers.
+function cameraLine(video:Video,t:number):Line|undefined {
+  const f=video.overlay_frames[Math.floor(t*video.fps)]
+  if(!f?.ball || !f.players.length)return
+  const ball=f.ball
+  const dist=(p:Track)=>Math.hypot(p.x-ball.x,p.y-ball.y)
+  const near=[...f.players].sort((a,b)=>dist(a)-dist(b))
+  const carrier=near[0],opponent=near.find(p=>p.team!==carrier.team)
+  const speed=trackSpeed(video,f.frame,carrier)
+  const name=carrier.jersey?`Number ${carrier.jersey}`:'The nearest player'
+  const gap=opponent?Math.hypot(opponent.x-carrier.x,opponent.y-carrier.y):undefined
+  const say=dist(carrier)>3?'The ball is in space.':`${name} is close to the ball${speed!=null?` at ${speed} km/h`:''}.`
+  return {t,say:say+(gap!=null && dist(carrier)<=3?` The nearest opponent is ${gap.toFixed(1)} metres away.`:''),draw:[],refs:[`#P${carrier.track_id}`]}
+}
+
+export function useCommentary(id:string,time:number,enabled:boolean,events:PlayEvent[],players:Player[],video?:Video) {
+  const [window,set]=useState<{id:string;lines:Line[]}>()
+  const start=Math.floor(time/30)*30
+  useEffect(()=>{
+    if(!enabled || !id || mock)return
+    let active=true
+    commentary(id,start).then(lines=>{
+      if(active)set({id,lines:lines.sort((a,b)=>a.t-b.t)})
+    }).catch(()=>{})
+    return ()=>{active=false}
+  },[id,start,enabled])
+  const line=window?.id===id?window.lines.filter(l=>l.t<=time && time-l.t<9).at(-1):undefined
+  const event=!video && events.filter(e=>time>=e.t && time-e.t<4.5).at(-1)
+  const name=event && players.find(p=>p.id===event.id)
+  const who=name && (name.short_name||name.name)
+  const tick=Math.floor(time/5)*5
+  const fallback=useMemo<Line|undefined>(()=>{
+    if(!enabled)return
+    if(video)return cameraLine(video,tick)
+    if(!event || !who)return
+    return {t:event.t,say:`${who} ${event.kind==='Carry'?'carries the ball':'plays a pass'}.`,refs:[event.id],draw:[]}
+  },[enabled,video,tick,event,who])
+  return enabled?line??fallback:undefined
+}
+
+const categories=[['tactics','Tactics',Zap],['fatigue','Fatigue',BatteryMedium],['load','Load risk',TriangleAlert]] as const
+const rank:Record<string,number>={low:1,elevated:2,high:3}
+async function fromProfiles(players:Player[],time:number,active:()=>boolean) {
+  const ids=players.filter(p=>!/^GK$|keeper/i.test(p.position||'')).map(p=>p.id)
+  const profiles:Profile[]=[]
+  // Limit fallback concurrency on the shared API.
+  async function worker(){
+    while(active() && ids.length){
+      const id=ids.shift()!
+      try{
+        const p=await request<Profile>(`player/${encodeURIComponent(id)}?t=${time}`)
+        if(p.id===id && !p._synthetic && !/keeper|^GK$/i.test(p.position) && p.minutes_on>0)profiles.push(p)
+      }catch{continue}
+    }
+  }
+  await Promise.all([worker(),worker(),worker()])
+  const items:LiveItem[]=[]
+  const tired=profiles.filter(p=>p.fatigue?.pct_vs_first15!=null && p.fatigue.baseline_first15 && p.minutes_on>=15)
+    .sort((a,b)=>a.fatigue.pct_vs_first15!-b.fatigue.pct_vs_first15!)[0]
+  const loaded=profiles.filter(p=>rank[p.load_risk?.level]).sort((a,b)=>rank[b.load_risk.level]-rank[a.load_risk.level])[0]
+  if(tired)items.push({kind:'fatigue',player_id:tired.id,text:`${tired.short_name||tired.name} vs first 15`,value:tired.fatigue.pct_vs_first15!})
+  if(loaded)items.push({kind:'load',player_id:loaded.id,text:`${loaded.short_name||loaded.name} · ${loaded.load_risk.level}`})
+  return items
+}
+
+export function LiveStrip({match,frame,inspect,jump}:{match:Match;frame:Frame;inspect:(id:string)=>void;jump:(m:Mark)=>void}) {
+  const [items,show]=useState<LiveItem[]>([])
+  const tick=Math.floor(frame.t/5)*5
+  useEffect(()=>{
+    if(mock)return
+    let active=true
+    async function refresh(){
+      const path=`live_insights?match_id=${encodeURIComponent(match.match_id)}&t=${tick}`
+      let next:LiveItem[]=[]
+      try{
+        const d=await request<LiveItem[]|{insights:LiveItem[]}>(path)
+        next=Array.isArray(d)?d:d.insights??[]
+      }catch{
+        if(active)next=await fromProfiles(frame.players,tick,()=>active)
+      }
+      if(active)show(next)
+    }
+    refresh()
+    return ()=>{active=false}
+  },[match,tick])
+  const nearest=frame.players.filter(p=>p.visible!==false).sort((a,b)=>
+    Math.hypot(a.x-frame.ball.x,a.y-frame.ball.y)-Math.hypot(b.x-frame.ball.x,b.y-frame.ball.y))[0]
+  return <section className="live-strip" aria-label="Live insights">
+    {categories.map(([kind,label,Icon])=>{
+      const item=items.find(i=>i.kind===kind && (i.at_t==null || i.at_t<=frame.t))
+      const mark=match.moments_index.find(m=>m.moment_id===item?.moment_id)
+      const id=item?.player_id || (kind==='tactics'?nearest?.id:undefined)
+      const fallback=kind==='tactics' && nearest?`${nearest.short_name||nearest.name} nearest the ball`:mock?'Sample unavailable':'Waiting for data'
+      const text=named(item?.text||fallback,frame.players)
+      return <button key={kind} disabled={!mark && !id} title={text} onClick={()=>mark?jump(mark):id && inspect(id)}>
+        <Icon size={16}/><span><strong>{label}</strong>
+        <span className="strip-detail" key={text}>{text} {typeof item?.value==='number' && !text.includes(String(item.value)) && <><NumberFlow value={item.value} format={{maximumFractionDigits:1}}/>{kind==='fatigue'?'%':''}</>}</span></span>
+      </button>
+    })}
+    <small>From tracking, not medical</small>
+  </section>
+}

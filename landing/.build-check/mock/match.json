@@ -1,0 +1,1 @@
+{"match_id": "mock", "title": "MOCK: Home v Away", "home": {"name": "Home FC", "short": "HOM", "color": "#ffffff"}, "away": {"name": "Away FC", "short": "AWY", "color": "#e63946"}, "source": "statsbomb", "is_replay": true, "duration_s": 5700, "moments_index": [{"moment_id": "m_demo1", "t": 630.0, "kind": "line_gap", "title": "Gap between the centre-backs"}], "_synthetic": true}

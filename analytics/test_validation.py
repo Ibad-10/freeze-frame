@@ -90,6 +90,26 @@ def test_pc_core_matches_shaw_reference_on_synthetic_frame():
     assert np.abs(ours - ref).max() < 0.08
 
 
+def test_models_pitch_control_frames_matches_validated_patch():
+    """Once models applied the GK patch, its pitch_control_frames must equal the version validated here."""
+    fx = json.load(open(os.path.join(whatif_check.FIX, "real_frames.json")))[:4]
+    fr, pv = [x["frame"] for x in fx], [x["prev_frame"] for x in fx]
+    a = pc_core.pitch_control_frames(fr, torch.device("cpu"), pv)
+    b = pc_patch.pitch_control_frames(fr, torch.device("cpu"), pv)
+    if "gk" not in pc_core.control_at.__code__.co_varnames:
+        pytest.skip("models has not applied the GK patch yet")
+    assert all(x["cells"] == y["cells"] for x, y in zip(a, b))
+
+
+def test_models_xg_uses_fitted_coefficients():
+    c = art("xg_coef.json")["all_data_fit"]
+    ball = torch.tensor([[94.5, 34.0], [80.0, 20.0]])
+    f = xg_fit.features(pd.DataFrame({"x_sb": (ball[:, 0] * 120 / 105).tolist(), "y_sb": (ball[:, 1] * 80 / 68).tolist(),
+                                      "body_part": ["Right Foot"] * 2}))
+    want = xg_fit.sigmoid(c["intercept"] + c["coef"]["angle_rad"] * f.angle_rad + c["coef"]["distance_m"] * f.distance_m)
+    assert pc_core.xg(ball, 105.0).numpy() == pytest.approx(want.to_numpy(), abs=1e-4)
+
+
 def test_gk_flags_picks_defending_keeper():
     f = {"ball": {"x": 80, "y": 30}, "players": [
         {"id": "#P1", "team": "home", "x": 2.0, "y": 34.0}, {"id": "#P2", "team": "home", "x": 78.0, "y": 30.0},

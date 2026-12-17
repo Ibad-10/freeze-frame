@@ -9,6 +9,7 @@ import { videoInk } from './ink/video'
 import type { InkProps } from './Pitch'
 import { Trace } from './Analysis'
 import { Field } from './Pitch'
+import { trackSpeed } from './Matchday'
 
 export function useResource<T>(path:string) {
   const [data,set]=useState<T>()
@@ -69,7 +70,7 @@ export function Ask({answer,busy,error,submit,chips}:{answer?:Answer;busy:boolea
     </form>
     {busy?<p role="status">Analysing the play...</p>:error?<p role="alert">No answer available. Try again.</p>:answer?<div className="answer">
       {answer._synthetic && <small>Synthetic example</small>}
-      {answer.sandbox && <div className="compute"><Cpu size={18}/> {answer.sandbox.exit_code===0?'Ran in':'Error in'} a Modal Sandbox, {answer.sandbox.ms} ms</div>}
+      {answer.sandbox && <div className="compute"><Cpu size={18}/> {answer.sandbox.exit_code===0?'Ran in':'Error in'} a Modal Sandbox, {answer.sandbox.ms} ms · Exit {answer.sandbox.exit_code}</div>}
       {answer.code && <details><summary>View code</summary><pre>{answer.code}</pre></details>}
       <Trace url={answer.trace_url}/>
     </div>:null}
@@ -96,9 +97,9 @@ export function useVideo() {
 type FeedProps={
   video:Video;match:Match;time:number;playing:boolean;speed:number;retry:()=>void;pick:(p:Track,t:number)=>void
   track?:number;radar:HTMLElement|null;useLocal:()=>void;onTrackTime:(t:number)=>void
-  ink:InkProps;freeze?:VideoMoment;onFreeze:(m?:VideoMoment)=>void
+  ink:InkProps;freeze?:VideoMoment;onFreeze:(m?:VideoMoment)=>void;onRunning:(running:boolean)=>void
 }
-export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar,useLocal,onTrackTime,ink,freeze,onFreeze}:FeedProps) {
+export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar,useLocal,onTrackTime,ink,freeze,onFreeze,onRunning}:FeedProps) {
   const ref=useRef<HTMLVideoElement>(null)
   const [overlay,show]=useState<Overlay>()
   const [loaded,ready]=useState(false)
@@ -129,8 +130,9 @@ export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar
     }
   },[freeze])
   useEffect(()=>{
-    if(track!=null)onTrackTime(Math.floor(elapsed*5)/5)
-  },[track,elapsed,onTrackTime])
+    onTrackTime(Math.floor(elapsed*5)/5)
+  },[elapsed,onTrackTime])
+  useEffect(()=>{onRunning(running)},[running,onRunning])
   useEffect(()=>{
     const v=ref.current
     if(!v || !loaded) return
@@ -183,12 +185,21 @@ export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar
         const nearest=[...overlay.players].sort((a,b)=>distance(a)-distance(b))[0]
         if(nearest && distance(nearest)<=Math.max(w/80,22*w/e.currentTarget.clientWidth))pick(nearest,elapsed)
       }}>
-        {overlay?.players.map(p=><g className="video-ring" key={p.track_id}>
+        {overlay?.players.map(p=>{
+          const speed=trackSpeed(video,overlay.frame,p)
+          const label=`P${p.track_id}${speed!=null?` · ${speed} km/h`:''}`
+          const scale=w/1400
+          return <g className="video-ring" key={p.track_id} aria-label={`Player ${p.track_id}`}>
           <circle cx={p.px} cy={p.py} r={w/80} fill="transparent"/>
           <ellipse cx={p.px} cy={p.py} rx={w/100} ry={w/285} fill="none" stroke={track===p.track_id?'#ffb020':color(p.team)} strokeWidth={w/560}/>
-        </g>)}
+          <g className={`track-label ${track===p.track_id?'selected':''}`} transform={`translate(${p.px} ${p.py+18*scale}) scale(${scale})`}>
+            <rect x="-46" y="-9" width="92" height="18" rx="9" fill="#09090ae6"/>
+            <circle cx="-37" r="4" fill={color(p.team)} stroke="white" strokeWidth=".6"/>
+            <text x="5" y="4" fontSize="11" fontWeight="650" fill="white" textAnchor="middle">{label}</text>
+          </g>
+        </g>})}
       </svg>
-      <InkLayer {...ink} toScreen={projection.toScreen} playerPos={projection.playerPos}/>
+      <InkLayer {...ink} ringMetres={projection.ringMetres} toScreen={projection.toScreen} playerPos={projection.playerPos}/>
     </div>
     {!synced && <div className="row video-controls">
       <button aria-label={running?'Pause clip':'Play clip'} onClick={()=>freeze?onFreeze():running?ref.current?.pause():ref.current?.play().catch(()=>fail(true))}>{running?<Pause size={17}/>:<Play size={17}/>}</button>

@@ -8,3 +8,4 @@
 - Bugs: `BUGS.md` (summary at top; IDs QA-01..; status column). Screenshots: `shots/`. Raw results: `results/*.json|txt`.
 - Scripts (Playwright 1.66, one headless browser, GPU args): `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock]` full judge journey; `node robust.mjs [apiDown|apiDiesMidSession|apiSlow|hammer|resize|reducedMotion|audioCount]`; `node landing.mjs [viewport...]`; `node probe.mjs` targeted ring-click / speed / small-drag probes; `node post.mjs <INBOX> <msgfile>` posts a message at the top of an INBOX.
 - Notes: the app falls back to mock data when :8000 is down (the API restarts often), so check `syntheticLabel` in the output before trusting a run as "real".
+- 16:59 switched to a frozen build snapshot (serve.mjs :4317) since dev HMR reloads break runs; found+retested 2 production-build blockers (QA-25 video crash, QA-26 TDZ crash) now fixed; QA-27; journey updated for kickoff gate/settings popover

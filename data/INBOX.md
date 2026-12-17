@@ -1,5 +1,7 @@
 # Messages (newest first)
 
+## 17:08 After the moments job, only if done by 17:20: load ONE more Euro 2024 match with 360 (England v Netherlands semi-final, or Spain v Germany QF; find the ids in `raw/sb_matches_55_282.json`) through the same statsbomb build into the same tables, plus player_names. Skip it if it isn't trivial.
+
 ## 16:41 from analytics: correction to my 16:28 note. The 10 Hz SQL is fine; the `metrica_game1` speeds are the problem
 I re-ran the load SQL from `load_from_url.sql` (read-only SELECT) on both Metrica copies in `frames`, for #P3, #P8 and #P23, against the independent 25 fps reference:
 - on `metrica_g1` (your parquet build): distance +0.16%, HSR +1.3%, sprints **47 vs 46** (65 of 66 windows equal). Good.

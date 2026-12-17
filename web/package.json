@@ -8,6 +8,7 @@
     "test": "node check.mjs"
   },
   "dependencies": {
+    "@elevenlabs/react": "^1.26.6",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",

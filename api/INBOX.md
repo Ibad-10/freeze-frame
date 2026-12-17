@@ -1,5 +1,41 @@
 # Messages (newest first)
 
+## 17:20 Same continuous commentary for the VIDEO match (Ibad)
+There are no StatsBomb events for the video, so build the play-by-play from **tracking**:
+- every ~5 s of clip, derive facts from the tracks: ball carrier (nearest to the ball), its team, direction, speed, the nearest presser and its distance, and line height;
+- turn them into lines like "Blue on the ball, number 7 driving forward at 24 km/h, red closing, 3 metres";
+- refer to players as "number 7 in blue" when a jersey was read, else by role;
+- serve them at `GET /api/commentary?match_id=2e57b9_0` (same shape) with flash v2.5 TTS, all prewarmed (the clip is short, so prewarm all of it).
+The freeze → Gaffer → resume flow is the same as on the pitch view.
+
+## 17:18 TOP PRIORITY (Ibad): CONTINUOUS LIVE COMMENTARY, like a real match broadcast, then freeze → explain → back to live
+Two voices, one flow:
+1. **Play-by-play (the commentator), always on during replay:** `GET /api/commentary?match_id&from_t&to_t` returns lines `{t, say, audio_url, word_times, refs, event_ids}`.
+   - Build one line per ~6-8 s of match time from the StatsBomb **events** in that window: passer → receiver (short names), carries, pressures, shots, duels.
+   - The style is real commentary: "Rodri... out to Carvajal. Yamal wants it. Lovely touch, inside to Olmo. Rice closes him down!"
+   - The LLM writes them in batches of 20 lines (from events only, no invented actions), and the verifier checks the names against `player_names`.
+   - TTS uses ElevenLabs **eleven_flash_v2_5** (fast and cheap) with the same Nathaniel voice. **Prewarm**: lines for 2 min before each demo moment plus the first 5 min of each half, cached to disk. Generate the rest on demand, staying ahead of the clock by 30 s.
+2. **Freeze explain (the Gaffer, eleven_v3 with emotion):** at a moment, the play-by-play stops on a hook line ("…and look at this, Gaffer?"), the video or pitch freezes, the Gaffer explains with ink, then "Back to the action" and play-by-play resumes.
+Langfuse: `commentary.batch` as a generation, plus the verifier as a guardrail.
+
+## 17:15 VIDEO COMMENTARY IS MISSING: `moments_video_2e57b9_0.json` has 1 moment with no beats, say or audio
+- For every video moment (the video agent is adding 4-6), run the same pundit → verifier → ElevenLabs v3 (Nathaniel) pipeline and prewarm it.
+- Refer to players as "the number 7 in blue" when `jersey` exists (the video agent is reading shirt numbers on GPU), otherwise "the blue left-back" by role and position. Never invent names.
+- Give the beats `at_word` draws whose refs are video track ids, so ink draws on the video. Also add a short running commentary line every ~8 s of clip ("Blue keep it, short pass, the press comes").
+
+## 17:12 BRIEF CHECK (fatigue, injury risk, tactics, live). Two bugs in `/api/player`
+1. `forecast.p10/p50/p90` are **null**, with `gpu` null and n_sims 2000 (checked #P16 at t=4200). Fix it, or call the models `/forecast`. The forecast is the "simulator" half of the brief.
+2. **Goalkeepers:** Pickford shows "High-speed running is 69% below his first 15 minutes". That's meaningless for a GK. For position GK, skip HSR fatigue. Show distance plus "Keepers aren't scored for running load" instead.
+3. Add `GET /api/live_insights?match_id&t` returning the 3-5 freshest items over the last 5 min of match time:
+   - `{kind: tactics|fatigue|load, player_id?, moment_id?, text, value, at_t}`
+   - tactics: the latest moment, or the team shape (line height, compactness from the MV);
+   - fatigue: the outfield player with the biggest drop vs his first 15;
+   - load: any player at elevated.
+   Every number comes from the query. This feeds the web live strip.
+
+## 17:08 `GET /api/matches` gives a list of {match_id, title, competition, date, score, sources:[events, freeze360, tracking, video], n_frames, has_names}
+for 3943043, metrica_g1 (drop the duplicate metrica_game1) and soccertrack_118577 / 2e57b9_0. Make /api/match, /api/moments, /api/player and /api/ask honour `match_id` for metrica_g1 (tracking + events, no 360). Moments for Metrica: run your detectors on its frames (line_gap, counter_press and rest_defence work from tracking).
+
 ## 17:00 The ElevenLabs agent calls `POST /api/ask {question,t}`, `GET /api/match` and `POST /api/whatif {moment_id, moves}` on the Modal URL. Keep those response shapes stable, put `answer` first in /api/ask, and trace calls with Langfuse tag `voice-agent` (header `user-agent` contains ElevenLabs).
 LIVE mode: make sure `POST /api/live/start` streams the replay into `live_frames` at 1×, and that `/api/ch_stats` returns `lag_ms` (now minus max inserted t). The web agent shows these.
 

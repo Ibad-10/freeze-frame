@@ -31,8 +31,10 @@
 
 .ink-hatch {fill:none;stroke:var(--c);stroke-width:1.5px;stroke-linecap:round;opacity:0;animation:ink-fade .45s ease-out calc(var(--d,0s) + .2s) forwards}
 @keyframes ink-fade {to{opacity:.42}}
-.ink-spot {opacity:0;animation:ink-in .4s ease-out var(--d,0s) forwards}
-.ink-spot-rim {fill:none;stroke:#fff;stroke-opacity:.22;stroke-width:2px}
+.ink-dims,.ink-dim {position:absolute;inset:0;pointer-events:none}
+.ink-dim {opacity:0;animation:ink-in .4s ease-out forwards}
+.ink-dim.ink-fading {animation:none;opacity:0;transition:opacity .35s ease-out}
+.ink-spot-rim {fill:none;stroke:#fff;stroke-opacity:.22;stroke-width:2px;opacity:0;animation:ink-in .4s ease-out var(--d,0s) forwards}
 @keyframes ink-in {to{opacity:1}}
 .ink-fading {opacity:0;transition:opacity .35s ease-out}
 
@@ -81,5 +83,5 @@
   .ink-glow,.ink-dot {animation:none}
   .ink-talking .ink-breathes .ink-strokes,.ink-talking .ink-breathes .ink-glow {animation:none}
   .ink-hatch {animation:none;opacity:.5}
-  .ink-spot,.ink-pop {animation:none;opacity:1}
+  .ink-dim,.ink-spot-rim,.ink-pop {animation:none;opacity:1}
 }

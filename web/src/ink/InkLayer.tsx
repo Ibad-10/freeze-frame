@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { CSSProperties, PointerEvent as RPointerEvent } from 'react'
 import { Eraser as EraserIcon, Pencil, Trash2 } from 'lucide-react'
 import '@fontsource/caveat/latin-700.css'
@@ -135,8 +136,8 @@ function ZigMask({ id, box, u, w, h }: { id: string; box: Box; u: number; w: num
   </mask>
 }
 
-type MarkProps = { it: Item; status: Item['status']; w: number; h: number; uidBase: string; onPick: (it: Item) => void }
-const MarkView = memo(function MarkView({ it, status, w, h, uidBase, onPick }: MarkProps) {
+type MarkProps = { it: Item; status: Item['status']; w: number; h: number; uidBase: string; dim: HTMLElement | null; onPick: (it: Item) => void }
+const MarkView = memo(function MarkView({ it, status, w, h, uidBase, dim, onPick }: MarkProps) {
   const [, force] = useReducer((x: number) => x + 1, 0)
   useLayoutEffect(() => { it.render = force; return () => { it.render = undefined } }, [it])
   const g = it.geo
@@ -153,15 +154,11 @@ const MarkView = memo(function MarkView({ it, status, w, h, uidBase, onPick }: M
     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onPick(it) } }}>
     {erasing && <ZigMask id={id} box={g.box} u={it.ep} w={w} h={h}/>}
     <g mask={erasing ? `url(#${id})` : undefined}>
-      {g.spot && <g className="ink-spot">
-        <radialGradient id={`${id}-s`} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={1}
-          gradientTransform={`translate(${g.spot.cx.toFixed(1)} ${g.spot.cy.toFixed(1)}) scale(${(g.spot.rx * 1.3).toFixed(1)} ${(g.spot.ry * 1.3).toFixed(1)})`}>
-          <stop offset={0.6} stopColor="#02060d" stopOpacity={0}/>
-          <stop offset={1} stopColor="#02060d" stopOpacity={0.58}/>
-        </radialGradient>
-        <rect width={w} height={h} fill={`url(#${id}-s)`}/>
-        <ellipse className="ink-spot-rim" cx={g.spot.cx} cy={g.spot.cy} rx={g.spot.rx} ry={g.spot.ry}/>
-      </g>}
+      {/* The dim is its own HTML layer, so the strokes above it repaint without it. */}
+      {g.spot && dim && createPortal(<div className={`ink-dim${status === 'fading' ? ' ink-fading' : ''}`} style={{
+        background: `radial-gradient(${(g.spot.rx * 1.3).toFixed(1)}px ${(g.spot.ry * 1.3).toFixed(1)}px at ${g.spot.cx.toFixed(1)}px ${g.spot.cy.toFixed(1)}px, rgba(2,6,13,0) 60%, rgba(2,6,13,.58) 100%)`,
+      }}/>, dim)}
+      {g.spot && <ellipse className="ink-spot-rim" cx={g.spot.cx} cy={g.spot.cy} rx={g.spot.rx} ry={g.spot.ry}/>}
       {g.hatch && <path className="ink-hatch" d={g.hatch}/>}
       {g.p0 && <g className="ink-strokes">
         <path className="ink-glow" d={g.p0}/>
@@ -192,6 +189,7 @@ export function InkLayer(props: InkLayerProps) {
   const { marks, penEnabled, onMarkClick, className } = props
   const root = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
+  const [dim, setDim] = useState<HTMLDivElement | null>(null)
   const livePath = useRef<SVGGElement>(null)
   const cursor = useRef<SVGCircleElement>(null)
   const latest = useRef(props)
@@ -272,9 +270,16 @@ export function InkLayer(props: InkLayerProps) {
 
   // One loop: the word clock, marks firing, players followed, erasers moved.
   useEffect(() => {
-    let raf = 0
+    let raf = 0, cost = 0, frames = 0, stamp = 0
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
+      const t0 = performance.now()
+      work(now)
+      // Average cost of one ink frame in ms, for profiling: read it from data-ink-ms.
+      cost += performance.now() - t0
+      if (++frames >= 60 || now - stamp > 1000) { if (root.current) root.current.dataset.inkMs = (cost / frames).toFixed(2); cost = 0; frames = 0; stamp = now }
+    }
+    const work = (now: number) => {
       const p = latest.current
       const dt = Math.min((now - (S.last || now)) / 1000, 0.1)
       S.last = now
@@ -435,12 +440,13 @@ export function InkLayer(props: InkLayerProps) {
   const wipe = S.wipe
   return <div ref={root} className={`ink-root${penEnabled ? ` ink-pen ink-tool-${tool}` : ''}${onMarkClick ? ' ink-clickable' : ''}${className ? ` ${className}` : ''}`}
     style={{ '--sw': `${(3.2 * k).toFixed(2)}px` } as CSSProperties}>
+    <div ref={setDim} className="ink-dims"/>
     <svg ref={svg} className="ink-svg" width={w} height={h} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onPointerLeave={() => { if (cursor.current && !S.live) cursor.current.style.opacity = '0' }}>
       {w > 0 && S.items.filter(it => it.status !== 'pending' && it.kind === 'spotlight').map(it =>
-        <MarkView key={it.uid} it={it} status={it.status} w={w} h={h} uidBase={base} onPick={pick}/>)}
+        <MarkView key={it.uid} it={it} status={it.status} w={w} h={h} uidBase={base} dim={dim} onPick={pick}/>)}
       {w > 0 && S.items.filter(it => it.status !== 'pending' && it.kind !== 'spotlight').map(it =>
-        <MarkView key={it.uid} it={it} status={it.status} w={w} h={h} uidBase={base} onPick={pick}/>)}
+        <MarkView key={it.uid} it={it} status={it.status} w={w} h={h} uidBase={base} dim={dim} onPick={pick}/>)}
       {wipe && <ZigMask id={`${base}-wipe`} box={wipe.box} u={wipe.u} w={w} h={h}/>}
       <g className="ink-fan" mask={wipe ? `url(#${base}-wipe)` : undefined}>
         {S.strokes.map(s => {

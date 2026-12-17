@@ -58,6 +58,14 @@ def http_examples():
     print(f"whatif {w['n_rollouts']} rollouts on {w['containers']} x {w['gpu']} in {w['ms']} ms "
           f"(round trip {time.time() - t:.2f}s): p_concede {w['before']['p_concede']} -> {w['after']['p_concede']}, "
           f"ball-only baseline {w['baseline']['p_concede']}")
+    bm = post("/best_move", {"frame": frame, "prev_frame": prev, "attacking": att})
+    print("best_move", bm["best"], bm["confirmed"]["say"], bm["searched"])
+    sm = post("/submc", {"match_id": "metrica_g1", "t": 4200, "team": "home", "off_id": "#P10", "on_id": "#P12"})
+    print("submc", sm["explain"], sm["ci95"], sm["gpu"])
+    fx = os.path.join(HERE, "fixtures", "forecast_players.json")
+    if os.path.exists(fx):
+        fc = post("/forecast", {"players": json.load(open(fx)), "horizon_min": 15, "n_sims": 2000})
+        print("forecast", fc["players"][0], fc["gpu"])
     print("pundit", post("/pundit", {"scene": SCENE}))
 
 

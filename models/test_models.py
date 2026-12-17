@@ -84,3 +84,26 @@ def test_pundit_endpoint_ids_in_scene():
     assert set(out["refs"]) <= pc.scene_ids(SCENE)
     assert set(pc.ID_RE.findall(out["text"])) <= pc.scene_ids(SCENE)
     assert pc.check(out["text"], SCENE)[0]
+
+
+# ---------------------------------------------------------------- substitution + forecast
+
+def test_submc_shapes_and_interval():
+    r = client.post("/submc", {"match_id": "metrica_g1", "t": 4200, "team": "home", "off_id": "#P10",
+                               "on_id": "#P12", "n_sims": 20000})
+    assert r["n_sims"] == 20000 and r["label"] == "model estimate"
+    assert 0 <= r["p_score_before"] <= 1 and 0 <= r["p_score_after"] <= 1
+    assert r["ci95"][0] <= r["delta"] <= r["ci95"][1]
+    assert "#P10" in r["explain"] and "#P12" in r["explain"]
+
+
+def test_forecast_bands_ordered():
+    fx = os.path.join(HERE, "fixtures", "forecast_players.json")
+    if not os.path.exists(fx):
+        pytest.skip("no forecast fixture")
+    r = client.post("/forecast", {"players": json.load(open(fx)), "horizon_min": 15, "n_sims": 2000})
+    for p in r["players"]:
+        if p["p50"] is None:
+            continue
+        assert len(p["p50"]) == 3
+        assert all(a <= b <= c for a, b, c in zip(p["p10"], p["p50"], p["p90"]))

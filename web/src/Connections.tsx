@@ -58,7 +58,7 @@ export function Connections({id,time,select,video=false}:{id:string;time:number;
     <button onClick={()=>drawer.current?.showModal()}>Why these connections?</button>
     <dialog ref={drawer} aria-label="Connection evidence"><article>
       <div className="row eyebrow">Connections<button aria-label="Close evidence" onClick={()=>drawer.current?.close()}><X/></button></div>
-      <p>{detail || selected.name}</p><p>{data.source}</p><pre>{data.sql}</pre>
+      <p>{detail || selected.name}</p><p>{data.source}</p><details><summary>For analysts: show the query</summary><pre>{data.sql}</pre></details>
     </article></dialog>
   </section>
 }

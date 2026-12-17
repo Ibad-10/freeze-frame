@@ -28,7 +28,8 @@ if (!base) {
   process.env.VITE_API_URL = api
   const { createServer } = await import(pathToFileURL(join(web, 'node_modules', 'vite', 'dist', 'node', 'index.js')).href)
   server = await createServer({ root: web, configFile: false, cacheDir: join(here, '.vite'), logLevel: 'warn',
-    server: { port: 5199, strictPort: true, host: 'localhost' } })
+    // No HMR or file watching: other agents keep editing ../web, and a hot update mid-take can break the page.
+    server: { port: 5199, strictPort: true, host: 'localhost', hmr: false, watch: null } })
   await server.listen()
   base = 'http://localhost:5199'
 }
@@ -42,9 +43,11 @@ const t0 = Date.now()
 const log = (...a) => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(6)}s`, ...a)
 const pause = ms => new Promise(r => setTimeout(r, ms))
 let page
+const failures = []
 async function step(name, fn) {
   log(name)
   try { await fn() } catch (e) {
+    failures.push(name)
     log(`  ! ${name} skipped: ${String(e.message || e).split('\n')[0]}`)
     if (process.env.DEBUG_SHOTS) await page?.screenshot({ path: join(here, '.debug', `fail-${name.replace(/\W+/g, '_')}.png`) }).catch(() => {})
   }
@@ -69,7 +72,7 @@ try {
   })
   page = await context.newPage()
   page.setDefaultTimeout(15000)
-  page.on('pageerror', e => log('  pageerror:', e.message))
+  page.on('pageerror', e => { failures.push('pageerror'); log('  pageerror:', e.message) })
   const glide = async (locator, click = true) => {
     const b = await locator.boundingBox()
     if (!b) throw new Error('not visible')
@@ -113,17 +116,15 @@ try {
     moment = await (await res).json()
     log('  moment', moment.moment_id, '-', moment.title)
     await page.locator('.beat-dots, .beats').first().waitFor({ timeout: 30000 })
-    await page.locator('.drawing').first().waitFor({ timeout: 15000 }).catch(() => {})
-    await pause(11000)
+    await pause(10000)
   })
 
   await step('why drawer', async () => {
     const why = page.locator('.caption').getByRole('button', { name: /Why\?/ })
-    if (await why.isVisible()) await glide(why)
-    else await page.locator('.drawing').first().click()
+    await glide(why)
     await page.locator('dialog[open]').waitFor()
-    await page.locator('dialog[open] pre').first().waitFor({ timeout: 20000 }).catch(() => {})
-    await pause(6000)
+    await page.locator('dialog[open] pre').first().waitFor({ timeout: 4000 }).catch(() => {})
+    await pause(5500)
     const close = page.getByRole('button', { name: 'Close evidence' })
     if (await close.isVisible().catch(() => false)) await glide(close)
     else await page.keyboard.press('Escape')
@@ -207,10 +208,10 @@ try {
   }
 
   await step('ask a question', async () => {
-    // 1) The Player Monitor's own "Ask about <player>" box, if this build has it and the backend answers.
+    // 1) With PLAYER_ASK=1: the Player Monitor's own "Ask about <player>" box (needs /api/player/{id}/ask).
     let answered = false
     const box = page.locator('section.ask input').first()
-    if (await box.isVisible().catch(() => false)) {
+    if (process.env.PLAYER_ASK && await box.isVisible().catch(() => false)) {
       await box.scrollIntoViewIfNeeded()
       await glide(box)
       await box.pressSequentially(PLAYER_QUESTION, { delay: 35 })
@@ -240,20 +241,21 @@ try {
   await step('video view', async () => {
     await closeMonitor()
     await glide(page.locator('nav.tabs').getByRole('button', { name: 'Video', exact: true }))
-    await page.locator('.film video').waitFor({ timeout: 30000 }).catch(() => {})
-    await page.waitForFunction(() => document.querySelector('.film video')?.readyState >= 2, null, { timeout: 30000 }).catch(() => {})
+    await page.waitForFunction(() => document.querySelector('.film video')?.readyState >= 2, null, { timeout: 10000 }).catch(() => {})
     const play = page.getByRole('button', { name: 'Play clip' })
     if (await play.isVisible().catch(() => false)) await glide(play)
-    await pause(12000)
+    await pause(11000)
   })
 
   const video = page.video()
   await context.close()
-  const out = join(here, 'demo.webm')
+  // Only a clean take replaces demo.webm; a take with skipped steps or page errors goes to demo-partial.webm.
+  const out = join(here, failures.length ? 'demo-partial.webm' : 'demo.webm')
   rmSync(out, { force: true })
   renameSync(await video.path(), out)
   saved = true
-  log(`saved ${out}`)
+  log(`saved ${out}${failures.length ? `  (issues: ${[...new Set(failures)].join(', ')})` : ''}`)
+  process.exitCode = failures.length ? 1 : 0
 } finally {
   await browser.close()
   if (server) await server.close()
