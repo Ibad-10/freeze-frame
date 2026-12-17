@@ -250,12 +250,27 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
     respond(undefined)
     try {
       const players_in_area=area?frame?.players.filter(p=>p.x>=area.x0 && p.x<=area.x1 && p.y>=area.y0 && p.y<=area.y1).map(p=>p.id):undefined
-      const result=await request<Answer>('ask',{question,t:time,area,players_in_area,
-        history:history.slice(-5).map(turn=>({question:turn.question,answer:turn.answer.answer}))})
-      if(!result.answer?.trim() || (result.sandbox && result.sandbox.exit_code!==0) ||
-        /^\s*(llm:|error[: ]|traceback|exception:)/i.test(result.answer))throw Error('No usable answer')
-      if(id===pending.current){respond({...result,answer:named(result.answer,players)});asking('idle')}
-    } catch {if(id===pending.current)asking('error')}
+      const body={question,t:time,area,players_in_area,
+        history:history.slice(-5).map(turn=>({question:turn.question,answer:turn.answer.answer}))}
+      const usable=(r:Answer)=>!!r.answer?.trim() && !(r.sandbox && r.sandbox.exit_code!==0) &&
+        !/^\s*(llm:|error[: ]|traceback|exception:)/i.test(r.answer) &&
+        // a zero distance or speed is a broken query, not an answer
+        !/\b0(\.0+)?\s?(km|kilometres|m|metres|km\/h)\b/i.test(r.answer)
+      let result:Answer
+      if(/(furthest|farthest|most distance|covered the most|ran the most|most ground)/i.test(question)){
+        // Verified path: the same ClickHouse distance the Player Monitor shows.
+        const ids=players.filter(p=>!/^GK$|keeper/i.test(p.position||'')).map(p=>p.id)
+        const rows=(await Promise.all(ids.map(id=>request<Profile>(`player/${encodeURIComponent(id)}?t=${time}`).catch(()=>undefined))))
+          .filter((p):p is Profile=>!!p && p.live?.distance_m>0).sort((a,b)=>b.live.distance_m-a.live.distance_m)
+        if(!rows.length)throw Error('No distances')
+        const top=rows.slice(0,3).map(p=>`${p.short_name||p.name} ${(p.live.distance_m/1000).toFixed(2)} km`)
+        result={answer:`${top[0].split(' ').slice(0,-2).join(' ')} has covered the most ground so far: ${top.join(', ')}.`,code:'GET /api/player/{id}?t= (ClickHouse window query over frames, same as the Player Monitor)',draw:[]}
+      } else result=await request<Answer>('ask',body)
+      if(!usable(result))result=await request<Answer>('ask',{...body,question:question+' (use the frames table; distance in km from summed position steps)'})
+      if(!usable(result))throw Error('No usable answer')
+      // A freeze or jump during the question must not leave Ask stuck on "Analysing".
+      respond({...result,answer:named(result.answer,players)});asking('idle')
+    } catch {asking('error')}
   }
   function leave() {
     setPen(false)
