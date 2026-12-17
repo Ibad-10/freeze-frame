@@ -1,5 +1,14 @@
 # Messages (newest first)
 
+## 17:10 BUG (Ibad): "moving players doesn't change anything". Root cause verified by the orchestrator
+On `m_line_gap_13520`, moving #P20 changes the `control` grid a lot, but `p_concede` is 0.0002 → 0.0003 because `shot_rate` is 0.002. The horizon and shot model make conceding ~0 for any moment away from goal, so the headline never moves.
+Fix in `/whatif` now:
+- add **`threat`** = Σ over cells of (attacking team's control × xG(cell)), where xG(cell) comes from your fitted StatsBomb xG (distance and angle to goal). Add it before and after, with a delta in %, a 95% CI over rollouts, and CRN.
+- add **`space_won_m2`** = (defending control after − before) × cell area, summed over the defending third.
+- make `p_concede` the probability of a shot within the **next 10 s possession** (rollout until a turnover or a shot), not per-tick, so it's in a sensible 2-40% range near goal.
+- return `headline: {metric, before, after, delta, text}`, picking threat when p_concede < 1%. Example text: "Moving Stones 4 m inside cuts Spain's threat by 38%".
+Keep the response shape otherwise unchanged. Test 3 moves on 3 moments, and post the numbers in PROGRESS.
+
 ## 16:40 NEXT JOB: substitution Monte Carlo (FEATURES S4). It's 16:40 real time, so you have until 17:15
 `POST /submc {match_id, t, team, off_id, on_id, n_sims:20000}` gives `{p_score_before, p_score_after, delta, ci95, n_sims, gpu:{containers, ms}, explain}`.
 - **Method:** per-team chance creation rate (xG per minute) from the events so far, scaled by player load. The outgoing player's `pct_vs_first15` from load_5min (fatigued means lower output), and the incoming player's fresh rate = team baseline × 1.1. Simulate the rest of the match as a Poisson process over the remaining minutes, fanned out with `.map()` across ≤20 L4 containers.

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUp, Cpu, Film, Pause, Play } from 'lucide-react'
-import { clipUrl, displayPlayer, playable, request, trackingVideo, videoMoments } from './api'
+import { clipUrl, displayPlayer, playable, request, soccerTrack, spokenBeat, trackingVideo, videoMoments } from './api'
 import { Avatar } from './Monitor'
 import type { Answer, Load, LoadRow, Match, Overlay, Player, Track, Video, VideoMoment } from './api'
 import { InkLayer } from './ink/InkLayer'
@@ -60,25 +60,40 @@ export function Loads({data,select,selected,separate}:{data:Load;select:(id:stri
   </div>
 }
 
-export function Ask({answer,busy,error,submit,chips}:{answer?:Answer;busy:boolean;error:boolean;submit:(question:string)=>void;chips:string[]}) {
+type ChatProps={
+  question:string;thread:{question:string;answer:Answer}[];answer?:Answer;shown:string;players:Player[];photos:Record<string,{photo:string}>
+  busy:boolean;error:boolean;submit:(question:string)=>void;chips:string[]
+}
+export function Ask({answer,question,thread,shown,photos,players,busy,error,submit,chips}:ChatProps) {
   const [value,set]=useState('')
-  return <div className="tools">
+  const form=useRef<HTMLFormElement>(null)
+  useEffect(()=>{
+    if(question)form.current?.scrollIntoView({block:'nearest'})
+  },[question,answer])
+  const subject=players.find(p=>photos[p.id] && [p.short_name,p.name].some(n=>n && `${question} ${answer?.answer}`.includes(n)))
+  function send(text:string){set('');submit(text)}
+  return <div className="tools chat">
     <h2>Ask the gaffer</h2>
-    <form onSubmit={e=>{e.preventDefault();if(value.trim())submit(value.trim())}}>
-      <input aria-label="Ask the gaffer" placeholder="Who made the run?" value={value} onChange={e=>set(e.target.value)} maxLength={600}/>
-      <button className="primary" disabled={busy || !value.trim()} aria-label="Send question"><ArrowUp size={20}/></button>
-    </form>
-    {busy?<p role="status">Analysing the play...</p>:error?<p role="alert">No answer available. Try again.</p>:answer?<div className="answer">
+    {thread.map((turn,i)=><section key={i}><p className="question">{turn.question}</p>
+      <p className="answer-text">{turn.answer._synthetic?'Synthetic example · ':''}{turn.answer.answer}</p></section>)}
+    {question && <p className="question">{question}</p>}
+    {busy?<p role="status">Analysing the play...</p>:error?<button onClick={()=>submit(question)}>No answer available · Retry</button>:answer?<div className="answer">
       {answer._synthetic && <small>Synthetic example</small>}
+      {subject && <Avatar player={subject} photo={photos[subject.id].photo}/>}
+      <p className="answer-text" style={{fontSize:'1.05rem',lineHeight:1.5,margin:'0 0 12px'}}>{shown || answer.answer.split(' ')[0]}</p>
       {answer.sandbox && <div className="compute"><Cpu size={18}/> {answer.sandbox.exit_code===0?'Ran in':'Error in'} a Modal Sandbox, {answer.sandbox.ms} ms · Exit {answer.sandbox.exit_code}</div>}
       {answer.code && <details><summary>View code</summary><pre>{answer.code}</pre></details>}
       <Trace url={answer.trace_url}/>
     </div>:null}
-    <div className="chips">{chips.map(q=><button disabled={busy} key={q} onClick={()=>{set(q);submit(q)}}>{q}</button>)}</div>
+    <div className="chips">{chips.map(q=><button disabled={busy} key={q} onClick={()=>send(q)}>{q}</button>)}</div>
+    <form ref={form} onSubmit={e=>{e.preventDefault();if(value.trim())send(value.trim())}}>
+      <input aria-label="Ask the gaffer" placeholder={answer?'Ask a follow-up':'Who made the run?'} value={value} onChange={e=>set(e.target.value)} maxLength={600}/>
+      <button className="primary" disabled={busy || !value.trim()} aria-label="Send question"><ArrowUp size={20}/></button>
+    </form>
   </div>
 }
 
-export function useVideo() {
+export function useVideo(soccer=false) {
   const [data,set]=useState<Video>()
   const [error,fail]=useState(false)
   const [attempt,reload]=useState(0)
@@ -87,9 +102,10 @@ export function useVideo() {
     let active=true
     set(undefined)
     fail(false)
-    trackingVideo(local).then(d=>active && set(d)).catch(()=>active && fail(true))
+    const source=soccer?soccerTrack():trackingVideo(local)
+    source.then(d=>active && set(d)).catch(()=>active && fail(true))
     return ()=>{active=false}
-  },[attempt,local])
+  },[attempt,local,soccer])
   function retry(){useLocal(false);reload(i=>i+1)}
   return {data,retry,useLocal:()=>useLocal(true),status:error?<button onClick={retry}>Video unavailable · Retry</button>:<p>Loading clip...</p>}
 }
@@ -97,9 +113,9 @@ export function useVideo() {
 type FeedProps={
   video:Video;match:Match;time:number;playing:boolean;speed:number;retry:()=>void;pick:(p:Track,t:number)=>void
   track?:number;radar:HTMLElement|null;useLocal:()=>void;onTrackTime:(t:number)=>void
-  ink:InkProps;freeze?:VideoMoment;onFreeze:(m?:VideoMoment)=>void;onRunning:(running:boolean)=>void
+  ink:InkProps;freeze?:VideoMoment;onFreeze:(m?:VideoMoment)=>void;onRunning:(running:boolean)=>void;kickoff:boolean;sound:boolean
 }
-export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar,useLocal,onTrackTime,ink,freeze,onFreeze,onRunning}:FeedProps) {
+export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar,useLocal,onTrackTime,ink,freeze,onFreeze,onRunning,kickoff,sound}:FeedProps) {
   const ref=useRef<HTMLVideoElement>(null)
   const [overlay,show]=useState<Overlay>()
   const [loaded,ready]=useState(false)
@@ -120,9 +136,17 @@ export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar
   const pausedAt=useRef<VideoMoment|undefined>(undefined)
   useEffect(()=>{
     let active=true
-    videoMoments(video).then(items=>{if(active)moments.current=items})
+    videoMoments(video).then(items=>{
+      if(!active)return
+      moments.current=items
+      if(sound && !kickoff)for(const item of items){
+        Promise.all(item.beats.map(spokenBeat)).then(beats=>{
+          if(active && !fired.current.has(item.moment_id))item.beats=beats
+        })
+      }
+    })
     return ()=>{active=false}
-  },[video])
+  },[video,sound,kickoff])
   useEffect(()=>{
     if(!freeze && pausedAt.current){
       pausedAt.current=undefined
@@ -133,6 +157,9 @@ export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar
     onTrackTime(Math.floor(elapsed*5)/5)
   },[elapsed,onTrackTime])
   useEffect(()=>{onRunning(running)},[running,onRunning])
+  useEffect(()=>{
+    if(!synced && !kickoff && loaded)ref.current?.play().catch(()=>fail(true))
+  },[synced,kickoff,loaded])
   useEffect(()=>{
     const v=ref.current
     if(!v || !loaded) return
@@ -175,7 +202,7 @@ export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar
   const color=(team:'home'|'away')=>video.team_colors?.[team] || match[team].color
   return <div className={`footage ${freeze?'clip-freeze':''}`}>
     <div className="film" style={{aspectRatio:`${w}/${h}`}}>
-      <video ref={ref} muted playsInline autoPlay={!synced} preload="auto" src={clipUrl(video.clip_url)}
+      <video ref={ref} muted playsInline preload="auto" src={clipUrl(video.clip_url)}
         onLoadedData={()=>ready(true)} onError={()=>video.clip_url.startsWith('/video/')?fail(true):useLocal()} onPlay={()=>run(true)} onPause={()=>run(false)}/>
       {!loaded && <div className="status">Loading clip...</div>}
       <svg viewBox={`0 0 ${w} ${h}`} aria-label="Player rings" onClick={e=>{
@@ -199,7 +226,7 @@ export function FeedVideo({video,match,time,playing,speed,retry,pick,track,radar
           </g>
         </g>})}
       </svg>
-      <InkLayer {...ink} ringMetres={projection.ringMetres} toScreen={projection.toScreen} playerPos={projection.playerPos}/>
+      {(freeze || ink.penEnabled || !!ink.marks.length) && <InkLayer {...ink} ringMetres={projection.ringMetres} toScreen={projection.toScreen} playerPos={projection.playerPos}/>}
     </div>
     {!synced && <div className="row video-controls">
       <button aria-label={running?'Pause clip':'Play clip'} onClick={()=>freeze?onFreeze():running?ref.current?.pause():ref.current?.play().catch(()=>fail(true))}>{running?<Pause size={17}/>:<Play size={17}/>}</button>

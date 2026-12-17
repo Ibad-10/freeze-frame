@@ -11,7 +11,9 @@ try {
   assert.match(await page.title(), /Freeze Frame/)
   await page.locator('.lp-hero.live').waitFor({timeout:15000})
   const cta = page.getByRole('link', {name:/enter the live match/i}).first()
-  assert.equal(await cta.getAttribute('href'), '/app')
+  assert.equal(await cta.getAttribute('href'), '/app?view=live')
+  assert.equal(await page.getByRole('link', {name:'Video', exact:true}).getAttribute('href'), '/app?view=video')
+  await page.getByRole('link', {name:/call the gaffer/i}).waitFor()
   assert.match(await page.locator('.lp-measure').textContent(), /^\d+\.\d m$/)
   console.log('PASS: hero is live, CTA points at /app, gap label is measured')
 
@@ -55,6 +57,13 @@ try {
   console.log('PASS: the back button returns to the landing page')
   assert.deepEqual(errors, [])
   await page.close()
+
+  const deep = await browser.newPage({ viewport:{width:1440,height:900} })
+  await deep.goto(base + '/#story')
+  await deep.locator('#track').waitFor()
+  await deep.waitForFunction(() => Math.abs(document.querySelector('#story').getBoundingClientRect().top) < 4)
+  console.log('PASS: /#story (the app How it works link) lands on the first chapter')
+  await deep.close()
 
   const calm = await browser.newPage({ viewport:{width:1440,height:900}, reducedMotion:'reduce' })
   await calm.goto(base + '/')

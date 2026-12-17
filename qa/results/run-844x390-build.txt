@@ -1,0 +1,26 @@
+PASS 01 landing (7571 ms) status 200 enterButton=true fps=43
+PASS 02 enter app (6956 ms) kickoffGate=true url=/app players=22 canvas=0
+PASS 03 live match plays (8166 ms) clock 22:28 -> 22:31; fps 57 worst 100 ms jank 2; syntheticLabel=false
+PASS 04 freeze at a moment (N / Next moment) (7266 ms) froze in 159 ms; clock held at 24:15; frozenText=true; fps 56
+PASS 05 beats and drawings (1951 ms) beats=3 drawings=2 caption="GAFFER
+Kobbie Mainoo is level with the line and
+WHY?"
+PASS 06 tap a drawing -> Why drawer (2755 ms) sql=false verified=true langfuse=false
+PASS 07 caption Why? button -> drawer (3031 ms) sql=false verified=true langfuse=false "WHY THIS DRAWING? SPEED KOBBIE MAINOO = 8.8 M/S References: Kobbie Mainoo Measured Gaffer Tolerance Verified Source: clickhouse For analysts: show the query How is this calculated?"
+PASS 08 Escape closes drawer (2658 ms) 
+FAIL 09 drag a defender -> what-if (14700 ms) locator.waitFor: Timeout 12000ms exceeded.
+FAIL 10 what-if Before/After toggle (4985 ms) no Before toggle
+PASS 11 load card (3691 ms) tab=true
+PASS 12 Ask the gaffer (9113 ms) answer area changed; sandbox=false
+PASS 13 video view (4187 ms) videos=1 credit=false {"ready":4,"err":null,"src":"http://localhost:8000/api/media/video/2e57b9_0_web.mp4","paused":false}
+FAIL 14 next moment button (9861 ms) no Next moment button visible
+PASS 15 speed buttons 1x 4x 16x (11125 ms) {"1×":"24:15->24:15 (0 s in 2 s)","4×":"24:15->24:15 (0 s in 2 s)","16×":"24:15->24:15 (0 s in 2 s)"}
+FAIL 16 truth scan (3232 ms) no SoccerTrack video credit
+PASS 17 final layout audit (1429 ms) overflowX=false clipped=0 offscreen=0 small=0 overlaps=1 lowContrast=0
+
+844x390: 13/17 steps passed
+request counts {"/mock/match.json":1,"/mock/moment.json":1,"/mock/whatif.json":1,"/mock/why.json":1,"/mock/video.json":1,"/mock/frames.json":1,"/api/match":1,"/api/ch_stats":18,"/api/load":1,"/api/video":1,"/api/frame":2,"/api/stream":1,"/api/audio/f806c24d22deff25703a.mp3":1,"/api/moment/:id":1,"/api/audio/9bc80cf740be10afe31f.mp3":1,"/api/audio/2a97f38a73fbf2f66020.mp3":1,"/api/why/:id":2,"/api/audio/917691e5fa2556c14d84.mp3":1,"/api/ask":1,"/api/moments":1,"/api/media/video/2e57b9_0_web.mp4":1}
+navigations ["17:05:21 http://localhost:4317/","17:05:29 http://localhost:4317/app"]
+slow ["1722 ms GET /api/load","14479 ms POST /api/ask","3132 ms GET /api/media/video/2e57b9_0_web.mp4"]
+failed ["GET http://localhost:8000/api/stream?from=1345&speed=1 net::ERR_ABORTED"]
+console 1 pageerrors 0 failed 1 bad 1

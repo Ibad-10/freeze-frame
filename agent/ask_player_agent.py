@@ -81,7 +81,11 @@ Rules for final_answer:
   decision, key = the main focus). refs = ids of players on the pitch now. gap needs two refs and a metres label from
   a tool result. arrow/zone/line may use points [[x,y],...] in metres. at_word = 0-based index of the word in `say`
   that names the thing (the player's name, 'gap', 'here'), so the mark lands as it is spoken.
-- numbers: each number you used, with a short label and the tool ref it came from."""
+- numbers: each number you used, with a short label and the tool ref it came from.
+- follow_ups: 2-3 smart next questions about this player or this moment (e.g. "Who should cover that gap?",
+  "Has he done this before in the match?"). If the question is vague, answer what you can and make the first
+  follow-up a clarifying question.
+- Ground tactical answers (gaps, lines, pressure, marking) in where the ball is: the ball is #B in r0."""
 
 TOOLS = [
     {"type": "function", "function": {
@@ -111,8 +115,10 @@ TOOLS = [
                 "required": ["kind", "refs", "tone", "at_word"]}},
             "numbers": {"type": "array", "items": {"type": "object", "properties": {
                 "label": {"type": "string"}, "value": {"type": "number"}, "ref": {"type": "string"}},
-                "required": ["label", "value", "ref"]}}},
-            "required": ["answer", "say", "draw", "numbers"]}}},
+                "required": ["label", "value", "ref"]}},
+            "follow_ups": {"type": "array", "items": {"type": "string"},
+                           "description": "2-3 short follow-up questions the fan could tap next, no numbers"}},
+            "required": ["answer", "say", "draw", "numbers", "follow_ups"]}}},
 ]
 
 
@@ -454,7 +460,9 @@ def verify(final: dict, evidence: list, valid_ids: set, question: str) -> dict:
         errors.append("answer is empty")
     if re.search(r"#P\d+", answer + " " + say):
         errors.append("use player names, not #P ids, in answer and say")
-    return dict(ok=not errors, errors=errors, numbers=numbers, draw=marks, answer=answer, say=say)
+    follow = [verifier.rewrite_wording(str(f).strip())[:90] for f in (final.get("follow_ups") or [])
+              if isinstance(f, str) and f.strip() and not re.search(r"\d|#P", f)][:3]
+    return dict(ok=not errors, errors=errors, numbers=numbers, draw=marks, answer=answer, say=say, follow_ups=follow)
 
 
 # ---- agent loop -----------------------------------------------------------------------------------
@@ -493,7 +501,7 @@ def _scene(pid: str, now: float, match_id: str) -> dict:
     return run_query(sql, match_id, now)
 
 
-def ask(pid: str, question: str, t: float, on_step=None) -> dict:
+def ask(pid: str, question: str, t: float, on_step=None, history=None) -> dict:
     """Answer `question` about player `pid` at match time `t`. Contract: {answer, say, draw, numbers, trace_url}."""
     st = data.store()
     t = float(min(max(t if t is not None else st.t1, st.t0), st.t1))
@@ -529,6 +537,10 @@ def ask(pid: str, question: str, t: float, on_step=None) -> dict:
                  f"r0 = everyone on the pitch at now (query_clickhouse):\n"
                  f"{json.dumps(scene.get('rows', []), separators=(',', ':'))}\n\n"
                  f"r1 = player_monitor({pid}) at now:\n{json.dumps(card, default=str, separators=(',', ':'))[:5000]}")
+        turns = [h for h in (history or []) if isinstance(h, dict) and h.get("q")][-4:]
+        if turns:
+            intro += "\n\nEarlier in this chat (context only; numbers must still come from tool results now):\n" + \
+                     "\n".join(f"Fan: {str(h['q'])[:200]}\nYou: {str(h.get('a') or '')[:300]}" for h in turns)
         messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": intro}]
         n_ref = 1
         for round_no in range(1, MAX_ROUNDS + 1):
@@ -633,7 +645,8 @@ def ask(pid: str, question: str, t: float, on_step=None) -> dict:
         draw = script["beats"][0]["draw"]
         tracing.score("verified", 1 if ok else 0, trace_id=tr.trace_id, comment=f"ask {pid}: {question[:80]}")
         out = dict(id=pid, name=name, question=question, t=round(t, 1), answer=answer, say=say, draw=draw,
-                   numbers=numbers, verified=ok, model=MODEL, steps=steps, attempts=attempts,
+                   numbers=numbers, follow_ups=(result or {}).get("follow_ups", []) if ok else [],
+                   verified=ok, model=MODEL, steps=steps, attempts=attempts,
                    verifier_errors=(result or {}).get("errors", [])[:5] if not ok else [],
                    ms=round((time.perf_counter() - started) * 1000), trace_url=tr.url)
         tr.update(output={"answer": answer, "verified": ok, "numbers": len(numbers), "marks": len(draw),

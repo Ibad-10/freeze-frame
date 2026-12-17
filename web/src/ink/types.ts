@@ -34,6 +34,10 @@ export type InkLayerProps = {
   penEnabled?: boolean
   /** Index of the word being spoken, on the same clock the marks use. For captions. */
   onWord?: (index: number) => void
+  /** False during live play: the layer draws nothing, and marks on screen fade out once. Default true. */
+  frozen?: boolean
+  /** Identity of the beat, e.g. `${moment_id}:${beatIndex}`. Marks drawn under a key are never replayed on a remount. */
+  beatKey?: string
   /** Ring radius in pitch metres. 2.5 suits player discs; about 1.2 suits players in footage. */
   ringMetres?: number
   className?: string

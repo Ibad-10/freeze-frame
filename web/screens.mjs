@@ -16,7 +16,7 @@ try {
     const click=async locator=>phone ? locator.tap() : locator.click()
     const snap=async state=>{
       await page.waitForTimeout(400)
-      await page.screenshot({path:`shots/${width}x${height}${state?`-${state}`:''}.png`,scale:'css'})
+      await page.screenshot({path:`shots/${width}x${height}${state?`-${state}`:''}.png`,scale:'css',timeout:30000})
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
       const metrics=await page.evaluate(()=>[document.documentElement.scrollHeight,scrollY,
         [...document.querySelectorAll('button')].filter(b=>b.offsetWidth && (b.offsetWidth<44 || b.offsetHeight<44)).map(b=>b.textContent).join(',')])

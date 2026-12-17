@@ -1,31 +1,33 @@
 # QA bugs: Moment Machine
 
-## Summary (updated 16:30)
-**Can a judge do the 2-minute demo?** Nearly, but the hero step is broken. Landing → Enter → live Spain v England → N freezes in about 0.15 s → beats, drawings, caption "Why?" drawer (SQL, verified, Langfuse) → load, ask and video tabs → speed buttons and keys all work at 1440×900. The phone layouts work on mocks. But **the what-if currently returns the synthetic mock on the real match** (QA-23). When the model was reachable it read 0% → 0% (QA-01). Ask takes about 17 s and gives a wrong answer. The API restarts often, and each time the app falls back to synthetic data.
+## Summary (updated 17:08)
+**Can a judge do the 2-minute demo?** **Yes on desktop** (1440×900 and 1280×720, real API, production build). Landing → Enter → Kick off → Spain v England plays → N freezes in under 0.1 s → beats with voice (1 audio request per line) → tap a drawing → Why drawer (numbers, tick, SQL and Langfuse under "For analysts") → drag a defender → real 10,000-rollout what-if on 10 Modal L4s in about 2–3 s → Player load card → Ask → Video tab → keys. **Phone is shakier:** a drag can open Why instead (QA-29). The ask answers are slow and sometimes wrong (QA-24). What-if effects are tiny on most moments, so use the strong demo frame.
 
 **Worst 3 open issues**
-1. QA-23 (blocker): the what-if serves `mock/whatif.json` (31% → 12%, 40 GPUs) on the real match because the model URL is wrong.
-2. QA-01 / QA-13: when the real model answered, the hero read 0% → 0%, took 2–7 s and used only 2–9 GPUs.
-3. QA-11: tapping a ring drawing doesn't open Why (only labels and the caption button work). Also QA-24: Ask says England's goalkeeper "was open between the lines".
+0. **QA-32 (blocker): the hosted Vercel URL shows a Vercel login page, not the app.**
+1. QA-28: the Why drawer shows a green "Verified" on a claim with nothing measured ("Source: none"). A sharp judge would catch it.
+2. QA-24: Ask takes 9–15 s and has answered "Jordan Pickford (GK) was open" and "No players visible".
+3. QA-29: on a phone, dragging a player inside a drawing opens a full-screen Why instead of the what-if.
 
 How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock]` (results go to `results/`, screenshots to `shots/`), and `node robust.mjs` for the robustness checks.
 
 | ID | Sev | Title | Owner | Status |
 |---|---|---|---|---|
-| QA-23 | **blocker** | What-if returns the mock (31% → 12%, 40 GPUs) on the real match: model URL has `/forecast` glued on | api | open |
-| QA-01 | major | What-if shows 0% → 0% | api / models | open (blocked by QA-23 for retest) |
+| QA-32 | **blocker** | Hosted URL https://freezeframe-live.vercel.app redirects to the Vercel login (Deployment Protection) | deploy owner (web / orchestrator) | open |
+| QA-23 | **blocker** | What-if returns the mock (31% → 12%, 40 GPUs) on the real match: model URL has `/forecast` glued on | api | **fixed 16:58** (real: 10 GPUs, about 700 ms server, about 2 s round trip) |
+| QA-01 | minor (was major) | What-if shows 0% → 0% | api / models | mostly fixed 16:58: real values now (m_line_gap_14555: Le Normand 2.35% → 2.12%, Carvajal 2.35% → 3.16%). Effects are small on most moments; demo the t=2146 frame (16.1% → 11.3% per models) |
 | QA-02 | major | Ask the gaffer returns no answer (~19 s, CORS error in browser) | api | partly fixed: answers now, but 16.8 s and wrong (see QA-24) |
 | QA-03 | major | First freeze on a moment takes ~9 s ("Finding moment...") | api | **fixed 16:28** (10157 now 7 ms; N froze in 155 ms) |
 | QA-04 | major | 16× plays at about 5× on the real stream | api | open |
 | QA-05 | major | Load card is from another match and contradicts the hover card | api / web | **fixed (api) 16:23**: `/api/load` is now statsbomb with real names; UI retest pending |
 | QA-06 | major | Video clip is stadium broadcast footage but credited to SoccerTrack v2 | video / api / web | open |
 | QA-07 | major | No landing page: `/` renders the app, there is no Enter button | landing | **fixed 16:14** (retested: Enter link goes to /app) |
-| QA-08 | minor | Raw ids like "#P4" shown to fans | web / api | open |
+| QA-08 | minor | Raw ids like "#P4" shown to fans | web / api | **fixed** ("WHAT IF · 14 · AYMERIC LAPORTE", chips use names) |
 | QA-09 | minor | Heat-map colours contradict team colours | web | open |
 | QA-10 | polish | Moment title differs between timeline and headline | api | open |
-| QA-11 | major | Tapping a ring drawing does not open the Why drawer | web | open |
-| QA-12 | major | Footer says "ClickHouse Unavailable"; `/api/ch_stats` 404 is polled about every 5 s | api / web | open |
-| QA-13 | major | What-if is sometimes slow and uses few GPUs (4.4–7.5 s, 2–3 containers) | api / models | open |
+| QA-11 | major | Tapping a ring drawing does not open the Why drawer | web | **fixed 16:59** (journey: tap a drawing opens Why at 1440, 1280, 390 and 844) |
+| QA-12 | major | Footer says "ClickHouse Unavailable"; `/api/ch_stats` 404 is polled about every 5 s | api / web | **fixed 16:30** ("ClickHouse 22.5k rows/s · 7 ms") |
+| QA-13 | major | What-if is sometimes slow and uses few GPUs (4.4–7.5 s, 2–3 containers) | api / models | **fixed 16:58** (10 GPUs, 677–760 ms server, 1.9–3.0 s round trip) |
 | QA-14 | minor | Next moment ×8 sends 8 parallel `/api/moment` requests | web | open |
 | QA-15 | minor | If the API drops mid-session, the real match turns into the synthetic "Home FC vs Away FC" | web | open |
 | QA-16 | minor | The mock what-if claims "40 Modal GPUs", above the 20-container cap | web | open |
@@ -36,6 +38,10 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 | QA-25 | blocker | Video tab after a freeze blanked the whole app (`Cannot read properties of undefined (reading 'map')`) | web | **fixed 16:55** (build retest: freeze → video, and drag → player → ask → video, no errors) |
 | QA-26 | blocker | Production build crashed on `/app` load: `ReferenceError: Cannot access 'j' before initialization` (Pitch `useLayoutEffect` deps used `projected` before its declaration) | web | **fixed 16:55** (rebuilt, 22 players, no errors) |
 | QA-27 | minor | No error boundary: one panel crash blanks the whole app | web | open |
+| QA-28 | major | Why drawer shows "Verified ✓" with Measured "—", Gaffer "—", "Source: none" (claim "…at 8.8 m/s") | api / web | open |
+| QA-29 | major | Phone: dragging a player inside a spotlight or ring opens Why instead, and the full-screen drawer then blocks the sheet | web | open |
+| QA-30 | minor | Langfuse trace link is hidden inside "For analysts: show the query" | web | open |
+| QA-31 | minor | `GET /api/moments?source=video` returns 404 on every session (console error) | api / web | open |
 | QA-20 | minor | Landing hero 3D runs at 30–47 fps at 1440×900 (worst frame 117 ms) | landing | open |
 | QA-21 | minor | Landing trace strip says "Claude pundit", but the live pundit is Mistral | landing | open |
 | QA-22 | polish | Landing 12–13 px meta text has 3.9:1 contrast | landing | open |
@@ -168,3 +174,26 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 
 ### QA-27 · minor · No error boundary · owner: web
 - Any render error in a side panel blanks the whole screen (QA-25). Wrap the tabs panel and the video panel in an error boundary that shows "This panel failed · Retry", so the pitch stays up during the demo.
+
+### QA-28 · major · "Verified" tick with nothing measured · owner: api (verifier) / web (display)
+- **Steps:** 390×844 (and any size), freeze `m_line_gap_14555`, tap the spotlight on Mainoo.
+- **Happened:** the claim "Spotlight on Kobbie Mainoo: Kobbie Mainoo is level with the line and surging through it at 8.8 m/s." shows **Verified ✓**, but Measured "—", Gaffer "—", Tolerance "—", "Source: none". The 8.8 m/s inside the claim was never checked.
+- **Expected:** the verifier extracts and checks the speed (it does for the separate "SPEED KOBBIE MAINOO = 8.8 M/S" claim: 8.83 measured). Otherwise show "Not checked", never a green tick.
+- **Shot:** `shots/390x844-09-drag-a-defender-what-if.png`
+
+### QA-29 · major · Phone: drag lands on a drawing and opens Why · owner: web
+- **Steps:** 390×844 (touch), freeze, drag #P4.
+- **Happened:** the press hits a drawing's hit area, so the Why drawer opens full-screen instead of starting the what-if. Every later tap on the sheet then times out until the drawer is closed with X. At 844×390 the same drag doesn't start a what-if either.
+- **Expected:** player discs win over drawing hit areas while dragging. Open Why only on a tap that doesn't move, or on the drawing's label.
+
+### QA-30 · minor · Langfuse link hidden · owner: web
+- The Why drawer now keeps the SQL and the Langfuse trace link inside a collapsed "For analysts: show the query". The hero step says the judge sees the SQL, the tick and the trace. Consider showing "Open trace · Langfuse" outside the disclosure (it matters for the Langfuse bonus).
+
+### QA-31 · minor · `/api/moments?source=video` 404 · owner: api / web
+- Every session logs `404 GET /api/moments?source=video`. Add the endpoint, or stop calling it.
+
+### QA-32 · blocker · Hosted URL needs a Vercel login · owner: whoever deploys (web / orchestrator)
+- **Steps:** open `https://freezeframe-live.vercel.app/` or `/app` in a fresh browser (17:10).
+- **Happened:** `302 → https://vercel.com/sso-api?...`, which shows "Log in to Vercel" with Continue with Email/Google/GitHub. A judge can't see the app.
+- **Expected:** the public app. Turn off Vercel Authentication (Deployment Protection) for production.
+- **Shot:** `shots/vercel-app.png`

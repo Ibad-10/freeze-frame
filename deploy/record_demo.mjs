@@ -15,7 +15,7 @@ const web = join(here, '..', 'web')
 const { chromium } = await import(pathToFileURL(join(web, 'node_modules', 'playwright', 'index.mjs')).href)
 const MODAL_API = 'https://ibad-10--freeze-frame-api-web.us-east.modal.run'
 const W = 1440, H = 900
-const QUESTION = process.env.QUESTION || 'Which England defender has covered the most distance so far?'
+const QUESTION = process.env.QUESTION || 'How many passes has Spain made so far?'
 const PLAYER_QUESTION = process.env.PLAYER_QUESTION || 'Is he tired?'
 
 async function healthy(url) {
@@ -85,10 +85,10 @@ try {
   await step('landing', async () => {
     await page.goto(base + '/', { waitUntil: 'domcontentloaded' })
     await page.mouse.move(W / 2, H / 2)
-    await pause(5000)
-    await page.mouse.wheel(0, 900); await pause(2500)
-    await page.mouse.wheel(0, 900); await pause(2500)
-    await page.mouse.wheel(0, -1800); await pause(1500)
+    await pause(4500)
+    await page.mouse.wheel(0, 900); await pause(2000)
+    await page.mouse.wheel(0, 900); await pause(2000)
+    await page.mouse.wheel(0, -1800); await pause(1200)
   })
 
   await step('enter the live match', async () => {
@@ -240,7 +240,12 @@ try {
 
   await step('video view', async () => {
     await closeMonitor()
-    await glide(page.locator('nav.tabs').getByRole('button', { name: 'Video', exact: true }))
+    // The Video switch has lived in the side tabs and in the header nav; take whichever is visible.
+    const videoButton = page.getByRole('button', { name: 'Video', exact: true })
+    const n = await videoButton.count()
+    let target = null
+    for (let i = 0; i < n && !target; i++) if (await videoButton.nth(i).isVisible()) target = videoButton.nth(i)
+    await glide(target || page.locator('a, button', { hasText: /^Video$/ }).first())
     await page.waitForFunction(() => document.querySelector('.film video')?.readyState >= 2, null, { timeout: 10000 }).catch(() => {})
     const play = page.getByRole('button', { name: 'Play clip' })
     if (await play.isVisible().catch(() => false)) await glide(play)

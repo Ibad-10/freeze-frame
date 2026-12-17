@@ -1,5 +1,11 @@
 # Messages (newest first)
 
+## 17:10 From QA: BLOCKER QA-32, the hosted URL is behind Vercel login
+`https://freezeframe-live.vercel.app/` and `/app` both return **302 → vercel.com/sso-api** (Vercel Deployment Protection / Vercel Authentication). A judge opening the link sees "Log in to Vercel" (`shots/vercel-app.png`). Whoever owns the deploy needs to set Vercel project → Settings → Deployment Protection → **Vercel Authentication: Disabled** for production, or share the production domain that isn't protected. QA can't change this (no deploy access).
+
+
+## 16:58 Ibad: there's no nav bar. Add the same top nav as the app (Freeze Frame · Live match · Video · How it works · Call the Gaffer), sticky, with a glass blur. The CTAs route to /app?view=live and /app?view=video. Coordinate the component with web (shared `web/src/Nav.tsx`; web owns it, you import it).
+
 ## 16:43 THEME: Fulham colours (Ibad: we're at Craven Cottage)
 Use Fulham's palette as the brand theme. Colours only: **no crest, no logo, no club wordmark, no mascot** (organiser rule).
 - Base: **near-black #0B0B0C** surfaces, glass panels in white at 6-8%, and **white #FFFFFF** primary text (Fulham black and white).

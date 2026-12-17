@@ -27,6 +27,15 @@
 .ask-sheet-head small {color:var(--ask-meta);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ask-sheet-head div {display:flex;flex-shrink:0}
 .ask-sheet-head button:hover {color:white}
+.ask-q {margin:10px 0 4px auto;width:fit-content;max-width:85%;padding:8px 12px;border-radius:14px 14px 4px 14px;
+  background:#ffffff1a;color:white;font-size:14px;font-weight:600}
+.ask-turn {opacity:.82}
+.ask-a {display:flex;align-items:flex-start;gap:6px}
+.ask-a p {margin:2px 0;font-size:14px;line-height:1.45;color:#d9dadb;flex:1}
+.ask-a button,.ask-replay {color:var(--ask-meta);flex-shrink:0}
+.ask-a button:hover,.ask-replay:hover {color:white}
+.ask-follow {margin:8px 0 2px}
+.ask .ask-follow .ask-chip {font-size:13px;text-align:left}
 .ask-steps {list-style:none;margin:6px 0 0;padding:0;font-size:14px;color:var(--ask-meta)}
 .ask-steps li {display:flex;gap:10px;align-items:baseline;padding:4px 0;animation:ask-up .2s ease-out}
 .ask-steps li span {font:800 11px var(--display);letter-spacing:1px;text-transform:uppercase;color:#77797c;min-width:96px}

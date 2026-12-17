@@ -85,21 +85,30 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
     return [svg.clientWidth/2+(x-52.5)*s,svg.clientHeight/2+(y-34)*s]
   }
   const pointer=useRef<{id:number;player:Move;start:DOMPoint;target:Move}|null>(null)
-  function coords(e:PointerEvent<SVGSVGElement>) {
+  const inkPress=useRef<{x:number;y:number;slid:boolean}|null>(null)
+  function coords(e:PointerEvent<HTMLDivElement>) {
     if(scene.current) return scene.current.point(e.clientX,e.clientY)
-    return new DOMPoint(e.clientX,e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse())
+    return new DOMPoint(e.clientX,e.clientY).matrixTransform(overlay.current!.getScreenCTM()!.inverse())
   }
-  function down(e:PointerEvent<SVGSVGElement>) {
-    if(!e.isPrimary || e.button!==0 || (trial && !trial.result) || (e.target as Element).closest('.drawing')) return
+  function down(e:PointerEvent<HTMLDivElement>) {
+    if(!e.isPrimary || e.button!==0 || (trial && !trial.result) || ink.penEnabled) return
+    const onInk=(e.target as Element).closest('.ink-mark')
+    inkPress.current=onInk?{x:e.clientX,y:e.clientY,slid:false}:null
     const start=coords(e)
     const hit=(e.target as Element).closest('[data-player]')?.getAttribute('data-player')
-    let nearest=projected?3.2:Math.max(2.1,22/e.currentTarget.getScreenCTM()!.a)
+    let nearest=projected?3.2:Math.max(2.1,22/overlay.current!.getScreenCTM()!.a)
     let player:Move|undefined
     for (const p of frame.players) {
       const q=moved?.id===p.id?moved:p
       if(hit===q.id) {player=q;break}
       const distance=Math.hypot(q.x-start.x,q.y-start.y)
       if(distance<nearest){nearest=distance; player=q}
+    }
+    // A stationary tap belongs to the ink. Once dragged, capture the
+    // pointer on the pitch so an overlapping stroke can't steal the drop.
+    if(onInk){
+      if(player && frozen)pointer.current={id:e.pointerId,player,start,target:player}
+      return
     }
     select(player?.id??'')
     if(!frozen) {if(player)inspect(player.id);return}
@@ -111,7 +120,14 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
     }
     pointer.current={id:e.pointerId,player,start,target:player}
   }
-  function dragTo(e:PointerEvent<SVGSVGElement>) {
+  function dragTo(e:PointerEvent<HTMLDivElement>) {
+    const press=inkPress.current
+    if(press && !press.slid && e.buttons){
+      if(Math.hypot(e.clientX-press.x,e.clientY-press.y)<5)return
+      press.slid=true
+      e.currentTarget.setPointerCapture(e.pointerId)
+      if(pointer.current)select(pointer.current.player.id)
+    }
     if(lasso.current && e.isPrimary) {
       const a=lasso.current,b=coords(e)
       setPreview({x0:Math.max(0,Math.min(a.x,b.x)),x1:Math.min(105,Math.max(a.x,b.x)),y0:Math.max(0,Math.min(a.y,b.y)),y1:Math.min(68,Math.max(a.y,b.y))})
@@ -129,7 +145,7 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
     active.target={id:player.id,x:+x.toFixed(2),y:+y.toFixed(2)}
     setDrag(active.target)
   }
-  function release(e:PointerEvent<SVGSVGElement>) {
+  function release(e:PointerEvent<HTMLDivElement>) {
     if(lasso.current){
       lasso.current=null
       if(e.type==='pointerup' && preview && preview.x1-preview.x0>1 && preview.y1-preview.y0>1)askArea(preview)
@@ -142,7 +158,7 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
     pointer.current=null
     setDrag(undefined)
     if(e.type==='pointerup' && frozen && Math.hypot(player.x-target.x,player.y-target.y)>.35) move(target)
-    else if(e.type==='pointerup')inspect(player.id)
+    else if(e.type==='pointerup' && !inkPress.current)inspect(player.id)
   }
   useLayoutEffect(()=>{
     const last = previous.current
@@ -175,8 +191,10 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
     paint(start)
     return ()=>cancelAnimationFrame(raf)
   },[frame,frozen,moved,projected,selected])
-  return <>{three && <canvas ref={canvas} className="broadcast"/>}
-  <svg ref={overlay} className={`pitch ${frozen?'frozen':''} ${projected?'projected':''}`} viewBox="-3 -3 111 74" aria-label="Tactical pitch" onPointerDown={down} onPointerMove={dragTo} onPointerUp={release} onPointerCancel={release}>
+  return <div className="pitch-layers" onPointerDown={down} onPointerMove={dragTo} onPointerUp={release} onPointerCancel={release}
+    onClickCapture={e=>{if(inkPress.current?.slid)e.stopPropagation()}}>
+  {three && <canvas ref={canvas} className="broadcast"/>}
+  <svg ref={overlay} className={`pitch ${frozen?'frozen':''} ${projected?'projected':''}`} viewBox="-3 -3 111 74" aria-label="Tactical pitch">
     <defs>
       <radialGradient id="contact"><stop offset=".55" stopColor="#020815" stopOpacity=".76"/><stop offset="1" stopColor="#020815" stopOpacity="0"/></radialGradient>
       {(['home','away'] as const).map(side=><radialGradient key={side} id={`glow-${side}`}>
@@ -213,9 +231,9 @@ export function Pitch({frame,match,frozen,area,askArea,hint,defender,trial,after
     </g>
   </svg>
   {hint && target && <div ref={hintRef} className="drag-hint" hidden={!!drag}><Hand size={14}/> Drag me: what if he stayed?</div>}
-  <InkLayer {...ink} toScreen={toScreen} playerPos={id=>{
+  {(frozen || ink.penEnabled || !!ink.marks.length) && <InkLayer {...ink} toScreen={toScreen} playerPos={id=>{
     const p=id==='#B'?frame.ball:moved?.id===id?moved:frame.players.find(p=>p.id===id)
     return p?[p.x,p.y]:null
-  }}/>
-  </>
+  }}/>}
+  </div>
 }

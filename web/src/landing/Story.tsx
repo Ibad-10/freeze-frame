@@ -186,6 +186,7 @@ function Manager({ data, p }: { data: Mock; p: number }) {
   const STEP = 4
   const [held, setHeld] = useState<{ x: number; y: number } | null>(null)
   const [dragging, setDragging] = useState(false)
+  const active = useRef(false)
   const svg = useRef<SVGSVGElement>(null)
   const auto = ease(span(p, .3, .68))
   const pos = held ?? { x: mover.x + dir[0] * STEP * auto, y: mover.y + dir[1] * STEP * auto }
@@ -225,9 +226,9 @@ function Manager({ data, p }: { data: Mock; p: number }) {
         <path d={`M${mover.x} ${mover.y}L${pos.x} ${pos.y}`} stroke="#fff" strokeWidth=".45" strokeDasharray="1 1"/>
         <circle cx={mover.x + dir[0] * STEP} cy={mover.y + dir[1] * STEP} r="2.6" fill="none" stroke="var(--safe)" strokeWidth=".35" opacity={f > .97 ? 0 : .8}/>
         <g className={'lp-grab' + (dragging ? ' held' : '')} transform={`translate(${pos.x} ${pos.y})`}
-          onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); drag(e) }}
-          onPointerMove={e => dragging && drag(e)}
-          onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)}>
+          onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); active.current = true; setDragging(true); drag(e) }}
+          onPointerMove={e => active.current && drag(e)}
+          onPointerUp={() => { active.current = false; setDragging(false) }} onPointerCancel={() => { active.current = false; setDragging(false) }}>
           <circle r="6" fill="transparent"/>
           {!held && <circle className="lp-ping" r="2.2" fill="none" stroke="#fff" strokeWidth=".4"/>}
           <circle r="3.1" fill="none" stroke="#fff" strokeWidth=".35"/>

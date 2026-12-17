@@ -44,16 +44,17 @@ export function Why({id,close,trace,players,clip}:{id:string;close:()=>void;trac
         {data._synthetic && <p className="notice">Synthetic {data.why_id!==id?'example · different drawing':'evidence'}</p>}
         <h2>{named(data.claim,players)}</h2>
         <p>References: {named(data.refs.join(' · '),players) || 'None'}</p>
-        {data.refs.length===2 && /gap|distance/i.test(data.claim) && <svg viewBox="0 0 300 56" width="100%" aria-label="Measured gap">
+        {data.computed!=null && data.refs.length===2 && /gap|distance/i.test(data.claim) && <svg viewBox="0 0 300 56" width="100%" aria-label="Measured gap">
           <path d="M25 28H275" stroke="white" strokeDasharray="4 3"/><circle cx="24" cy="28" r="12" fill="white"/><circle cx="276" cy="28" r="12" fill="white"/>
           <rect x="105" y="10" width="90" height="36" fill="#222" rx="8"/><text fill="white" x="150" y="34" textAnchor="middle">{data.computed} m</text>
         </svg>}
-        {step>=40 && <dl>{(['computed','claimed','tolerance'] as const).map(key=><div key={key}><dt>{key==='computed'?'Measured':key==='claimed'?'Gaffer':'Tolerance'}</dt><dd>{typeof data[key]==='number'?<NumberFlow value={data[key]} format={{maximumFractionDigits:4}}/>:data[key]??'—'}</dd></div>)}</dl>}
-        {step>=80 && <p style={{animation:'in .22s'}} className={data.verified?'verified':'warning'}>{data.verified?<BadgeCheck/>:<CircleAlert/>}{data.corrected?'Corrected by verifier':data.verified?'Verified':'Not verified'}</p>}
-        <p>{data._synthetic?'Synthetic example':`Source: ${clip?'Video tracking':data.engine||'Match data'}`}</p>
+        {data.computed!=null && step>=40 && <dl>{(['computed','claimed','tolerance'] as const).map(key=><div key={key}><dt>{key==='computed'?'Measured':key==='claimed'?'Gaffer':'Tolerance'}</dt><dd>{typeof data[key]==='number'?<NumberFlow value={data[key]} format={{maximumFractionDigits:4}}/>:data[key]??'—'}</dd></div>)}</dl>}
+        {step>=80 && (data.computed==null?<p className="warning"><CircleAlert/>Not checked</p>:<p style={{animation:'in .22s'}} className={data.verified?'verified':'warning'}>{data.verified?<BadgeCheck/>:<CircleAlert/>}{data.corrected?'Corrected by verifier':data.verified?'Verified':'Not verified'}</p>)}
+        <p>{data._synthetic?'Synthetic example':`Source: ${clip?'Video tracking':data.engine && data.engine!=='none'?data.engine:'Match data'}`}</p>
+        <Trace url={data.trace_url || data.langfuse_url || trace}/>
         <details><summary>For analysts: show the query</summary>
           <pre>{data.sql?data.sql.slice(0,Math.floor(data.sql.length*step/60)):'No query for this drawing.'}</pre>
-          <p>{data.model}</p><Trace url={data.trace_url || data.langfuse_url || trace}/>
+          <p>{data.model}</p>
         </details>
         <p><a href="/METHODS.md" target="_blank" rel="noreferrer">How is this calculated?</a></p>
       </>}
@@ -108,7 +109,29 @@ export function Heat({result,after,match}:{result:Simulation;after:boolean;match
   useEffect(()=>{const timer=setTimeout(()=>setReady(true),180); return ()=>clearTimeout(timer)},[])
   return <g className="heat">{images.map((href,i)=><image key={i} href={href} width="105" height="68" preserveAspectRatio="none" opacity={Number(ready && after)===i?1:0}/>)}</g>
 }
-function percentage(p:number) {return `${+(p*100).toFixed(1)}%`}
+function percentage(p:number) {return `${+(p*100).toFixed(p<.1?2:1)}%`}
+function thirdArea(control:Control,home:boolean) {
+  const {w,h,cells}=control
+  const area=105*68/(w*h)
+  return cells.reduce((total,v,i)=>{
+    const column=home?i%w:w-1-i%w
+    const fraction=Math.min(1,Math.max(0,w/3-column))
+    return total+fraction*area*(home?v:1-v)
+  },0)
+}
+function Space({result:r,player,after}:{result:Simulation;player?:Player;after:boolean}){
+  const home=(r.defending??player?.team)==='home'
+  const before=thirdArea(r.before.control,home),next=thirdArea(r.after.control,home)
+  const delta=r.space_won_m2??next-before
+  const headline=r.headline
+  const [ready,set]=useState(false)
+  useEffect(()=>{const timer=setTimeout(()=>set(true),160);return ()=>clearTimeout(timer)},[])
+  return <>
+    <h2>{headline?.text || 'Control in the defensive third'}</h2>
+    <div className="space-change"><NumberFlow value={headline?.before??before} format={{maximumFractionDigits:2}}/> → <NumberFlow value={ready && after?headline?.after??next:headline?.before??before} format={{maximumFractionDigits:2}}/>{!headline && ' m²'}</div>
+    <p className={delta>0?'better':delta<0?'worse':''}>{delta>0?'+':''}{+delta.toFixed(2)} m² of space {delta<0?'lost':'won'}</p>
+  </>
+}
 const pts=(v:number)=>`${v>0?'+':''}${(v*100).toFixed(1)} pts`
 function FanOut({meta}:{meta:Simulation}) {
   return <div className="fanout">
@@ -140,8 +163,11 @@ export function Result({trial,after,setAfter,reset,retry,match,player}:{trial:Tr
     <div className="row eyebrow">What if · {player?displayPlayer(player):'New position'}<button onClick={reset}><RotateCcw size={16}/> Reset move</button></div>
     {meta && <FanOut key={r?'result':'loading'} meta={meta}/>}
     {trial.error?<button onClick={retry}>Simulation unavailable · Retry</button>:!r || !current?<><h2>Running futures on Modal GPUs</h2><progress aria-label="Simulating futures"/></>:<>
-      <h2>Chance of conceding</h2><p className="horizon">In the next 10 seconds · model estimate</p>
+      <Space result={r} player={player} after={after}/>
+      {percentage(r.before.p_concede)!==percentage(r.after.p_concede) && <>
+      <p className="horizon">Chance of conceding in 10 seconds · model estimate</p>
       <div className="chance"><small>{percentage(r.before.p_concede)}</small> → <strong className={current.p_concede<r.before.p_concede?'better':current.p_concede>r.before.p_concede?'worse':''}><Count key={String(after)} from={after?r.before.p_concede:r.after.p_concede} to={current.p_concede}/></strong></div>
+      </>}
       <div className="compare">{[false,true].map(a=><button key={String(a)} aria-pressed={a===after} onClick={()=>setAfter(a)}>{a?'After':'Before'}</button>)}</div>
       {r.delta && <p className="delta">Change (model estimate): {pts(r.delta.p_concede)}{r.delta.ci95 && <> · 95% interval {r.delta.ci95.map(pts).join(' to ')}</>}</p>}
       {current.ci95 && <p>95% interval: {current.ci95.map(percentage).join(' to ')}</p>}

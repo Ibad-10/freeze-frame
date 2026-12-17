@@ -115,8 +115,8 @@ def client(monkeypatch, tmp_path):
     ask_player._cache.clear()
     calls = []
 
-    def fake_ask(pid, q, t, on_step=None):
-        calls.append((pid, q, t))
+    def fake_ask(pid, q, t, on_step=None, history=None):
+        calls.append((pid, q, t, history))
         if on_step:
             on_step("query", "Querying ClickHouse")
         return dict(id=pid, question=q, t=t, answer="ok", say="ok", draw=[], numbers=[], verified=True, trace_url=None)
@@ -136,6 +136,35 @@ def test_router_ask_and_cache_reuse_never_ahead(client):
     assert c.post("/api/player/%23P4/ask", json={"question": "is he tired", "t": 1060}).json()["cached"]
     c.post("/api/player/P4/ask", json={"question": "Is he tired?", "t": 990})  # earlier t: must not reuse t=1000
     assert len(calls) == 2 and calls[1][2] == 990
+
+
+def test_submit_dedupes_player_question_while_queued(monkeypatch):
+    import ask_player
+
+    class Fut:
+        def done(self):
+            return False
+
+    monkeypatch.setattr(ask_player._pool, "submit", lambda fn: Fut())
+    ask_player._inflight.clear()
+    first = ask_player._submit("#P4", "Is he tired?", 100.0)
+    assert ask_player._submit("#P4", "is he tired", 130.0) is first
+    assert ask_player._submit("#P4", "Is he tired?", 130.0, cap=False) is not first
+    ask_player._inflight.clear()
+
+
+def test_router_history_bypasses_cache_and_reaches_agent(client):
+    c, calls = client
+    c.post("/api/player/P4/ask", json={"question": "Is he tired?", "t": 1000})
+    hist = [{"q": "Is he tired?", "a": "A bit."}]
+    c.post("/api/player/P4/ask", json={"question": "Is he tired?", "t": 1000, "history": hist})
+    assert len(calls) == 2 and calls[1][3] == hist
+
+
+def test_verify_follow_ups_drop_numbers_and_ids():
+    f = final("Fine.")
+    f["follow_ups"] = ["Who covers that gap?", "Is #P4 next?", "Does he hit 30 km/h?", "Has he done this before?"]
+    assert a.verify(f, EV, IDS, "q")["follow_ups"] == ["Who covers that gap?", "Has he done this before?"]
 
 
 def test_router_404_and_400(client):

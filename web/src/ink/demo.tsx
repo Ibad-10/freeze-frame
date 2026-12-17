@@ -144,6 +144,8 @@ export function InkDemo() {
   const [picked, setPicked] = useState('')
   const [fps, setFps] = useState(0)
   const [, frame] = useState(0)
+  const [frozen, setFrozen] = useState(true)
+  const [mount, setMount] = useState(0)
   const pos = useRef(new Map(PLAYERS.map(p => [p.id, [p.x, p.y] as [number, number]])))
 
   useEffect(() => {
@@ -171,6 +173,7 @@ export function InkDemo() {
       if (e.key === 'p' || e.key === 'P') setPen(v => !v)
       if (e.key === 't' || e.key === 'T') setTilt(v => !v)
       if (e.key === 'n' || e.key === 'N') next()
+      if (e.key === 'm' || e.key === 'M') setMount(v => v + 1)   // remount the layer: drawn marks must not replay
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
@@ -199,8 +202,8 @@ export function InkDemo() {
   const current = beats[Math.min(beat, beats.length - 1)]
   const words = useMemo(() => current.say.split(/\s+/), [current])
   const onWord = useCallback((i: number) => { setWord(i); if (i > words.length + 3) setPlaying(false) }, [words])
-  function next() { setBeat(b => (b + 1) % beats.length); setWord(-1); setPlaying(true); setRun(r => r + 1) }
-  function replay() { setWord(-1); setRun(r => r + 1); setPlaying(true) }
+  function next() { setBeat(b => (b + 1) % beats.length); setWord(-1); setPlaying(true); setRun(r => r + 1); setFrozen(true) }
+  function replay() { setWord(-1); setRun(r => r + 1); setPlaying(true); setFrozen(true) }
   // `run` re-keys the marks so "Replay" rubs them out and draws them again.
   const marks = useMemo(() => current.draw.map((d, i) => ({ ...d, id: `${video ? 'v' : 'p'}${beat}-${run}-${i}` })), [current, beat, run, video])
   const sx = size.w ? Math.hypot(to(53.5, 34)[0] - to(52.5, 34)[0], to(53.5, 34)[1] - to(52.5, 34)[1]) : 1
@@ -209,7 +212,7 @@ export function InkDemo() {
     <div className="inkd-stage" ref={stage}>
       {size.w > 0 && video && <div className="inkd-film" style={stageBox}>
         <video ref={film} src="/video/sample_overlay.mp4" muted playsInline preload="auto" onLoadedMetadata={e => { e.currentTarget.currentTime = FREEZE_FRAME / (clip?.fps ?? 25) }}/>
-        {shot && <InkLayer marks={marks} toScreen={to} playerPos={playerPos} ringMetres={proj.ringMetres} words={words.map(w => ({ w }))} audio={null} playing={playing}
+        {shot && <InkLayer key={mount} frozen={frozen} beatKey={`demo:${beat}`} marks={marks} toScreen={to} playerPos={playerPos} ringMetres={proj.ringMetres} words={words.map(w => ({ w }))} audio={null} playing={playing}
           onWord={onWord} onMarkClick={m => setPicked(`${m.kind ?? m.type} · ${m.why_id ?? 'no why_id'}`)} penEnabled={pen}/>}
         <small>Video: research sample clip · frame {FREEZE_FRAME}{proj.fitted ? ` · projection fitted from ${proj.fitted} tracked players` : ''}</small>
       </div>}
@@ -227,7 +230,7 @@ export function InkDemo() {
             </g>
           })}
         </svg>
-        <InkLayer marks={marks} toScreen={to} playerPos={playerPos} words={words.map(w => ({ w }))} audio={null} playing={playing}
+        <InkLayer key={mount} frozen={frozen} beatKey={`demo:${beat}`} marks={marks} toScreen={to} playerPos={playerPos} words={words.map(w => ({ w }))} audio={null} playing={playing}
           onWord={onWord} onMarkClick={m => setPicked(`${m.kind ?? m.type} · ${m.why_id ?? 'no why_id'}`)} penEnabled={pen}/>
       </>}
     </div>
@@ -241,6 +244,7 @@ export function InkDemo() {
       <div className="inkd-bar">
         <button type="button" onClick={replay} data-act="replay">Replay</button>
         <button type="button" onClick={next} data-act="next">Next beat <kbd>N</kbd></button>
+        <button type="button" onClick={() => { setWord(-1); setPlaying(!frozen); setFrozen(!frozen) }} data-act="continue">{frozen ? 'Continue' : 'Freeze'}</button>
         {!video && <button type="button" aria-pressed={tilt} onClick={() => setTilt(v => !v)} data-act="tilt">Broadcast tilt <kbd>T</kbd></button>}
         {!video && <button type="button" aria-pressed={moving} onClick={() => setMoving(v => !v)} data-act="move">Players move</button>}
         <a className="inkd-link" href={video ? '?ink=demo' : '?ink=demo&video=1'} data-act="mode">{video ? 'Pitch demo' : 'Video demo'}</a>

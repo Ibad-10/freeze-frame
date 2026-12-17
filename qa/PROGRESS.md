@@ -9,3 +9,5 @@
 - Scripts (Playwright 1.66, one headless browser, GPU args): `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock]` full judge journey; `node robust.mjs [apiDown|apiDiesMidSession|apiSlow|hammer|resize|reducedMotion|audioCount]`; `node landing.mjs [viewport...]`; `node probe.mjs` targeted ring-click / speed / small-drag probes; `node post.mjs <INBOX> <msgfile>` posts a message at the top of an INBOX.
 - Notes: the app falls back to mock data when :8000 is down (the API restarts often), so check `syntheticLabel` in the output before trusting a run as "real".
 - 16:59 switched to a frozen build snapshot (serve.mjs :4317) since dev HMR reloads break runs; found+retested 2 production-build blockers (QA-25 video crash, QA-26 TDZ crash) now fixed; QA-27; journey updated for kickoff gate/settings popover
+- 17:08 full 4-viewport pass on fresh build: desktop 15-16/18; retested+closed QA-23, 13, 11, 08, 12, 01 (downgraded); new majors QA-28 (verified tick w/o numbers), QA-29 (phone drag opens Why); posted web+api
+- 17:10 INBOX 16:58 full sweep: hosted vercel URL is behind Vercel SSO -> blocker QA-32 posted to web/landing/api

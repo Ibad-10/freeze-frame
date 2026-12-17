@@ -5,23 +5,24 @@ import { BatteryMedium, ChevronDown, TriangleAlert, Zap } from 'lucide-react'
 import { commentary, mock, named, request, selectFixture } from './api'
 import type { Fixture, Frame, Line, LiveItem, Mark, Match, Player, PlayEvent, Profile, Track, Video } from './api'
 
-export function MatchPicker({match,change}:{match:Match;change:(match:Match)=>void}) {
+export function MatchPicker({match,change,watch}:{match:Match;change:(match:Match)=>void;watch:(soccer:boolean)=>void}) {
   const [items,list]=useState<Fixture[]>()
   const [busy,wait]=useState(false)
   const [error,fail]=useState(false)
   async function load(){
     fail(false)
+    if(mock){list([{match_id:match.match_id,title:match.title,sources:['Synthetic']}]);return}
     try{
       const data=await request<Fixture[]|{matches:Fixture[]}>('matches')
       list(Array.isArray(data)?data:data.matches)
-    }catch{fail(true)}
+    }catch{list([{match_id:match.match_id,title:match.title,sources:[match.source]}])}
   }
   async function choose(id:string){
     wait(true)
+    if(id===match.match_id){change(match);return}
     try{change(await selectFixture(id))}
     catch{fail(true);wait(false)}
   }
-  if(mock)return null
   return <Popover.Root onOpenChange={open=>{if(open && !items)load()}}>
     <Popover.Trigger className="matches" aria-label="Switch match">Matches <ChevronDown size={14}/></Popover.Trigger>
     <Popover.Portal><Popover.Content className="settings-panel fixture-list" sideOffset={8} collisionPadding={10}>
@@ -32,6 +33,14 @@ export function MatchPicker({match,change}:{match:Match;change:(match:Match)=>vo
         <button disabled={busy} aria-label={`Replay as live: ${item.title}`} onClick={()=>choose(item.match_id)}>Replay as live</button>
       </section>)}
       {!items && <p>{match.title}</p>}
+      {items && !items.some(m=>m.match_id==='soccertrack_118577') && <section>
+        <strong>SoccerTrack v2</strong><small>Video · GPU tracking · Anonymous players</small>
+        <Popover.Close onClick={()=>watch(true)}>Watch clip</Popover.Close>
+      </section>}
+      {items && !items.some(m=>m.match_id==='2e57b9_0') && <section>
+        <strong>Research sample</strong><small>Video · GPU tracking</small>
+        <Popover.Close onClick={()=>watch(false)}>Watch sample</Popover.Close>
+      </section>}
       {error?<button onClick={load}>Match unavailable · Retry</button>:!items && <p>Loading matches...</p>}
     </Popover.Content></Popover.Portal>
   </Popover.Root>
@@ -110,7 +119,7 @@ async function fromProfiles(players:Player[],time:number,active:()=>boolean) {
   return items
 }
 
-export function LiveStrip({match,frame,inspect,jump}:{match:Match;frame:Frame;inspect:(id:string)=>void;jump:(m:Mark)=>void}) {
+export function LiveStrip({match,frame,inspect,jump,preview}:{match:Match;frame:Frame;inspect:(id:string)=>void;jump:(m:Mark)=>void;preview:boolean}) {
   const [items,show]=useState<LiveItem[]>([])
   const tick=Math.floor(frame.t/5)*5
   useEffect(()=>{
@@ -132,7 +141,7 @@ export function LiveStrip({match,frame,inspect,jump}:{match:Match;frame:Frame;in
   },[match,tick])
   const nearest=frame.players.filter(p=>p.visible!==false).sort((a,b)=>
     Math.hypot(a.x-frame.ball.x,a.y-frame.ball.y)-Math.hypot(b.x-frame.ball.x,b.y-frame.ball.y))[0]
-  return <section className="live-strip" aria-label="Live insights">
+  return <section inert={preview} className="live-strip" aria-label="Live insights">
     {categories.map(([kind,label,Icon])=>{
       const item=items.find(i=>i.kind===kind && (i.at_t==null || i.at_t<=frame.t))
       const mark=match.moments_index.find(m=>m.moment_id===item?.moment_id)

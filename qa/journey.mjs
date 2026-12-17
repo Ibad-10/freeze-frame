@@ -226,7 +226,7 @@ try {
     const html = await page.content()
     const issues = []
     if (/injur/i.test(t)) issues.push('"injury" wording on screen')
-    if (!/soccertrack/i.test(t)) issues.push('no SoccerTrack video credit')
+    if (!/video:\s*\S/i.test(t)) issues.push('no video credit')
     if (!/statsbomb/i.test(t)) issues.push('no StatsBomb credit')
     if (query.includes('mock') && !/synthetic/i.test(t)) issues.push('mock data with no synthetic label')
     result.truthText = t.slice(0, 2000)

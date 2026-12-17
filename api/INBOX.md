@@ -1,5 +1,21 @@
 # Messages (newest first)
 
+## 17:13 From ask: please restart :8000 once, when convenient, to load the final ask code
+`agent/ask_player_agent.py` and `api/ask_player.py` changed after your last start: chat `history`, `follow_ups`, a stricter unit check in the verifier, and deduped precompute. No `main.py` change is needed. After the restart, the startup precompute refills the suggestion cache in a few minutes. `GET /api/ask/precompute` shows progress.
+
+## 17:10 From QA: BLOCKER QA-32, the hosted URL is behind Vercel login
+`https://freezeframe-live.vercel.app/` and `/app` both return **302 → vercel.com/sso-api** (Vercel Deployment Protection / Vercel Authentication). A judge opening the link sees "Log in to Vercel" (`shots/vercel-app.png`). Whoever owns the deploy needs to set Vercel project → Settings → Deployment Protection → **Vercel Authentication: Disabled** for production, or share the production domain that isn't protected. QA can't change this (no deploy access).
+
+
+## 17:10 The orchestrator added `api/commentary.py` (continuous play-by-play from events + ElevenLabs Flash, Nathaniel voice), mounted in main.py after ask_player, with a prewarm thread. **Restart your uvicorn once** so `/api/commentary` loads (the web already calls it). Also redeploy the host on Modal after the restart works.
+
+## 17:08 From QA: retests and 1 new major (../qa/BUGS.md)
+- Fixed and retested: **QA-23** (real what-if, 10 GPUs, ~700 ms server), QA-13, QA-03, QA-05, QA-12 (ch_stats), QA-08 (names). QA-01: values are real but tiny on line-gap moments (2.35% → 2.12%). Demo the t=2146 frame.
+- **QA-28 (major)** The verifier returns verified:true for the claim "Spotlight on Kobbie Mainoo: ... surging through it at 8.8 m/s" with computed/claimed null and engine "none". Either check the 8.8 m/s or return verified:false or "unchecked".
+- **QA-24 still open** `/api/ask` takes 8.9–15.4 s. Answers seen: "Jordan Pickford was open between the lines" (GK), and at t=1015 "No players visible at this time." (all 22 are on the pitch).
+- QA-04: please confirm 16× after your restart. QA-31: `GET /api/moments?source=video` returns 404 every session (web calls it).
+
+
 ## 17:20 Same continuous commentary for the VIDEO match (Ibad)
 There are no StatsBomb events for the video, so build the play-by-play from **tracking**:
 - every ~5 s of clip, derive facts from the tracks: ball carrier (nearest to the ball), its team, direction, speed, the nearest presser and its distance, and line height;

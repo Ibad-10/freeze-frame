@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowRight, CircleHelp, Crosshair, Ellipsis, Film, MessageCircle, Pause, Pencil, Phone, Play, Radio, RotateCcw, SkipForward, UserRound, Volume2, VolumeX } from 'lucide-react'
 import * as Popover from '@radix-ui/react-popover'
@@ -19,10 +20,17 @@ import { clock, Timeline } from './Timeline'
 import { ClipMonitor, Monitor } from './Monitor'
 import { LiveStrip, MatchPicker, useCommentary } from './Matchday'
 
-const tabs=['Moment','Player','Ask','Video'] as const
+const tabs=['Moment','Player','Ask'] as const
 const Call=lazy(()=>import('./Call'))
 const icons=[Crosshair,UserRound,MessageCircle,Film]
-type Tab=typeof tabs[number]
+type Tab=typeof tabs[number]|'Video'
+class PanelBoundary extends Component<{children:ReactNode;back:()=>void}> {
+  state={failed:false}
+  static getDerivedStateFromError(){return {failed:true}}
+  render(){
+    return this.state.failed?<button onClick={()=>{this.setState({failed:false});this.props.back()}}>Panel unavailable · Back to pitch</button>:this.props.children
+  }
+}
 export function App() {
   const [match,setMatch] = useState<Match>()
   const [sound,start]=useState<boolean>()
@@ -53,7 +61,7 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
   const [photos,setPhotos]=useState<Record<string,{photo:string}>>({})
   useEffect(()=>{playerPhotos(match).then(setPhotos).catch(()=>setPhotos({}))},[match])
   const [pen,setPen]=useState(false)
-  const [call,phone]=useState(false)
+  const [call,phone]=useState(()=>!fromStart && new URLSearchParams(location.search).get('call')==='1')
   const [area,box]=useState<Area>()
   const [events,setEvents]=useState<PlayEvent[]>([])
   const [live,setLive]=useState(false)
@@ -69,11 +77,12 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
   const [from,setFrom] = useState(opener && !fromStart && match.source!=='video' ? Math.max(start,opener.t-7) : start)
   const [three,setThree]=useState(()=>!matchMedia('(max-width:760px), (pointer:coarse)').matches)
   const [hovered,hover]=useState('')
-  const [tab,setTab]=useState<Tab>(match.source==='video'?'Video':'Moment')
+  const [tab,setTab]=useState<Tab>(match.source==='video'||(!fromStart && new URLSearchParams(location.search).get('view')==='video')?'Video':'Moment')
   const loads=useResource<Load>('load')
   const separate=!!loads.data?.source && loads.data.source!==match.source
   const [sampleId,setSampleId]=useState('')
-  const video=useVideo()
+  const [soccer,setSoccer]=useState(false)
+  const video=useVideo(soccer)
   const [videoMoment,setVideoMoment]=useState<VideoMoment>()
   const [videoBeat,setVideoBeat]=useState(0)
   function freezeClip(m?:VideoMoment) {
@@ -82,6 +91,8 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
   }
   const [radar,setRadar]=useState<HTMLDivElement|null>(null)
   const [answer,respond]=useState<Answer>()
+  const [thread,saveThread]=useState<{question:string;answer:Answer}[]>([])
+  const [questionBefore,setQuestion]=useState('')
   const [askState,asking]=useState<'idle'|'busy'|'error'>('idle')
   const touch=useRef<number|null>(null)
   const [expanded,expand]=useState(false)
@@ -139,10 +150,10 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
   const clip=tab==='Video'
   const players=frame?.players??[]
   const liveLine=useCommentary(clip?video.data?.clip||'':match.match_id,clip?trackTime:time,
-    !kickoff && (clip?clipRunning && !videoMoment && !moment:playing && tab==='Moment'),events,players,clip?video.data:undefined)
+    !kickoff && (clip?clipRunning && !videoMoment && (match.source!=='video'||!moment):playing && tab==='Moment'),events,players,clip?video.data:undefined)
   const analysis = useMemo(()=>{
     if(tab==='Video')return videoMoment?.beats[videoBeat]??(match.source==='video'?moment?.beats[index]:undefined)
-    if(tab==='Ask')return answer?{...answer,say:answer.answer,draw:answer.draw??[]}:undefined
+    if(tab==='Ask')return answer?{...answer,say:answer.answer||'',draw:answer.draw??[]}:undefined
     if(trial)return trial.result?{say:trial.result.say,draw:[]}:undefined
     return moment?.beats[index]
   },[tab,answer,trial,moment,index,videoMoment,videoBeat,match.source])
@@ -154,6 +165,7 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
   useEffect(()=>{voice.mute(!sound)},[sound])
   function begin(withSound:boolean) {
     if(withSound)unlockCommentary()
+    if(clip && match.source!=='video')setMode('pause')
     startMatch(withSound)
   }
   useEffect(()=>{
@@ -164,16 +176,18 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
   },[kickoff,from])
   const drawings=voice.drawings
   const monitored=frame?.players.find(p=>p.id===monitor)
-  const recent=playing && !clip?events.filter(e=>time>=e.t && time-e.t<2).slice(-2):[]
-  const namedRefs=liveLine?.refs?.filter(id=>{
-    const name=players.find(p=>p.id===id)?.short_name?.split(' ').at(-1)
-    return !name || liveLine.say.split(/\s+/).slice(0,voice.word+1).join(' ').includes(name)
-  })??[]
-  const ink={marks:questionInk?.marks??(analysis?drawings:[
-    ...recent.map(e=>({kind:'arrow',tone:e.kind==='Carry'?'good':'neutral',points:e.points,id:`${e.id}-${e.t}`,live:true})),
-    ...namedRefs.map(id=>({kind:'ring',refs:[id],live:true}))
-  ]),audio:questionInk?.meta?.audio,words:questionInk?.meta?.words,playing:!!questionInk,penEnabled:pen,
-    onMarkClick:analysis||questionInk?(m:{why_id?:string})=>{if(m.why_id)setWhy(m.why_id)}:undefined}
+  const canDraw=clip?!!videoMoment || (match.source==='video' && !!moment):!playing && !kickoff
+  const ink={marks:canDraw?questionInk?.marks??(analysis && !voice.live?drawings:[]):[],
+    audio:questionInk?.meta?.audio,words:questionInk?.meta?.words,playing:!!questionInk,penEnabled:canDraw && pen,
+    onMarkClick:analysis||questionInk?(m:{why_id?:string;refs?:string[];type?:string;kind?:string})=>{
+      if(clip && (m.kind||m.type)==='ring' && m.refs?.length){
+        const id=Number(m.refs[0].replace(/\D/g,''))
+        const v=video.data
+        const p=v?.overlay_frames.find(f=>f.frame===Math.round((videoMoment?.t??trackTime)*v.fps))?.players.find(q=>q.track_id===id)
+        if(p){pick(p,trackTime);return}
+      }
+      if(m.why_id)setWhy(m.why_id)
+    }:undefined}
   const player=frame?.players.find(p=>p.id===(hovered || selected))
   const focus=useMemo(()=>{
     if(!moment) return
@@ -204,6 +218,7 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
     if(nextTab!=='Ask')box(undefined)
     if(nextTab!=='Video'){freezeClip();runClip(false);setTrackTime(0)}
     setTab(nextTab)
+    if(clip && nextTab==='Moment' && !moment && mode==='pause' && !kickoff)play(time)
     if(nextTab==='Video' && playing && match.source!=='video') setMode('pause')
     if(nextTab==='Ask' && playing) setMode('pause')
     if(nextTab!=='Player')select('')
@@ -214,20 +229,28 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
     switchTab('Ask')
     const id=++pending.current
     asking('busy')
+    const history=answer?[...thread,{question:questionBefore,answer}]:thread
+    saveThread(history)
+    setQuestion(question)
     respond(undefined)
     try {
       const players_in_area=area?frame?.players.filter(p=>p.x>=area.x0 && p.x<=area.x1 && p.y>=area.y0 && p.y<=area.y1).map(p=>p.id):undefined
-      const result=await request<Answer>('ask',{question,t:time,area,players_in_area})
-      if(id===pending.current){respond(result);asking('idle')}
+      const result=await request<Answer>('ask',{question,t:time,area,players_in_area,
+        history:history.slice(-5).map(turn=>({question:turn.question,answer:turn.answer.answer}))})
+      if(!result.answer)throw Error('Empty answer')
+      if(id===pending.current){respond({...result,answer:named(result.answer,players)});asking('idle')}
     } catch {if(id===pending.current)asking('error')}
   }
   function leave() {
+    setPen(false)
     box(undefined)
     freezeClip()
     closeMonitor()
     reset()
     setWhy('')
     setMoment(undefined)
+    saveThread([])
+    setQuestion('')
     respond(undefined)
     asking('idle')
     setInsight(undefined)
@@ -284,14 +307,14 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
       if (e.code==='Space') { e.preventDefault(); toggle() }
       if (e.key.toLowerCase()==='n' && next) jump(next)
       if (e.key.toLowerCase()==='t') setThree(t=>!t)
-      if (e.key.toLowerCase()==='p') setPen(p=>!p)
+      if (e.key.toLowerCase()==='p' && canDraw) setPen(p=>!p)
       if (e.key.toLowerCase()==='w' && moment) {switchTab('Moment');select(beat?.draw[0]?.refs[0]??'')}
     }
     window.addEventListener('keydown',keys)
     return ()=>window.removeEventListener('keydown',keys)
   })
   const featured = moment || failedJump.current
-  const slim=tab==='Moment' && !featured && !monitor
+  const slim=kickoff || (tab==='Moment' && !featured && !monitor)
   const words=beat?.say.trim().split(/\s+/)??[]
   const current=voice.word<0?words.length-1:voice.word
   const caption=<span className="spoken">{words.slice(0,current+1).map((w,i)=><span key={i} className={i===current?'now':''}>{named(w,clip?[]:players)} </span>)}</span>
@@ -308,7 +331,17 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
     }}
     onPointerOut={e=>{const button=(e.target as Element).closest('button');if(button)button.style.translate=''}}>
     <header>
-      <div className="brand" aria-label="Freeze Frame"><i/>Freeze<span>Frame</span></div>
+      <div className="match-menu">
+        <a href="/" className="brand" aria-label="Freeze Frame home"><i/>Freeze<span>Frame</span></a>
+        <nav aria-label="Match navigation" className="match-nav">
+          <button aria-pressed={!clip && tab!=='Ask' && !monitor} onClick={()=>switchTab('Moment')}><Radio size={16}/>Live<span> match</span></button>
+          <button aria-pressed={clip} onClick={()=>switchTab('Video')}><Film size={16}/>Video</button>
+          <button className="mobile-only" aria-pressed={tab==='Player'||!!monitor} onClick={()=>switchTab('Player')}><UserRound size={16}/>Player</button>
+          <button className="mobile-only" aria-pressed={tab==='Ask'} onClick={()=>switchTab('Ask')}><MessageCircle size={16}/>Ask</button>
+          <button className="mobile-only" onClick={()=>phone(true)}><Phone size={16}/>Gaffer</button>
+          <a href="/#story">How it works</a>
+        </nav>
+      </div>
       <div className="score">
         <strong>{match.home.short}</strong><i style={{background:match.home.color}}/>
         <b>{frame?.score.home??'–'} <small>:</small> {frame?.score.away??'–'}</b>
@@ -316,13 +349,14 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
         <time>{frame?.clock ?? clock(time)}</time>
       </div>
       <div className="header-tools">
-      <MatchPicker match={match} change={m=>{startMatch(!voice.muted);change(m)}}/>
+      <MatchPicker match={match} change={m=>{if(!kickoff)startMatch(!voice.muted);change(m)}} watch={soccer=>{freezeClip();setTrackTime(0);setSoccer(soccer);switchTab('Video')}}/>
       <button className="call-link" aria-label="Call the Gaffer" onClick={()=>phone(true)}><Phone size={16}/><span>Call the Gaffer</span></button>
       <Popover.Root><Popover.Trigger className="settings" aria-label="Playback settings"><Ellipsis/></Popover.Trigger>
         <Popover.Portal><Popover.Content align="end" sideOffset={8} className="settings-panel">
           <div className="eyebrow">Replay speed</div>
           <div className="speeds">{[1,4,16].map(s=><Popover.Close key={s} aria-pressed={s===speed} onClick={()=>{setLive(false);setLiveStatus('');setSpeed(s);if(playing)setFrom(time)}}>{s}×</Popover.Close>)}</div>
-          {!match._synthetic && <Popover.Close onClick={toggleLive}>{live?'Replay mode':'Live feed'}</Popover.Close>}
+          {!match._synthetic && match.match_id==='3943043' && <Popover.Close onClick={toggleLive}>{live?'Replay mode':'Live feed'}</Popover.Close>}
+          <a href="/#story">How it works</a>
           <Popover.Close onClick={()=>setThree(!three)}>{three?'2D · Top down':'3D · Broadcast'}</Popover.Close>
           <button onClick={voice.toggle}>{voice.muted?<VolumeX size={17}/>:<Volume2 size={17}/>} Commentary {voice.muted?'off':'on'}</button>
         </Popover.Content></Popover.Portal>
@@ -336,17 +370,25 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
           {match._synthetic && <span className="synthetic">Synthetic</span>}
           {offline && <span role="status" className="offline">Backend offline · retrying</span>}
           {moment && !clip && !monitor && <span className="direction">Drag a player or select an area <ArrowRight size={16}/></span>}
-          {!kickoff && <button className="pen-toggle" aria-label="Draw on screen" aria-pressed={pen} onClick={()=>setPen(!pen)}><Pencil size={17}/></button>}
+          {canDraw && <button className="pen-toggle" aria-label="Draw on screen" aria-pressed={pen} onClick={()=>setPen(!pen)}><Pencil size={17}/></button>}
         </div>
-        {slim && playing && frame && <LiveStrip match={match} frame={frame} inspect={viewPlayer} jump={jump}/>}
+        {slim && (playing || kickoff) && !clip && frame && <LiveStrip match={match} frame={frame} inspect={viewPlayer} jump={jump} preview={kickoff}/>}
         <div className="surface">
-          {clip ? video.data?<FeedVideo video={video.data} match={match} time={time} speed={speed} playing={playing} retry={video.retry} pick={pick} track={track} radar={radar} useLocal={video.useLocal} onTrackTime={setTrackTime} onRunning={runClip} ink={ink} freeze={videoMoment} onFreeze={freezeClip}/>:video.status :
+          {clip ? <PanelBoundary back={()=>switchTab('Moment')}>{video.data?<FeedVideo key={video.data.clip_url} video={video.data} match={match} time={time} speed={speed} playing={playing} retry={video.retry} pick={pick} track={track} radar={radar} useLocal={video.useLocal} onTrackTime={setTrackTime} onRunning={runClip} ink={ink} freeze={videoMoment} onFreeze={freezeClip} kickoff={kickoff} sound={!voice.muted}/>:video.status}</PanelBoundary> :
           frame && <Pitch match={match} frame={frame} frozen={!!moment} ink={ink} area={area} askArea={a=>{box(a);switchTab('Ask');respond(undefined)}} hint={!!moment && !trial && !monitor && tab==='Moment' && !pen} defender={moment?.beats.flatMap(b=>b.draw).find(d=>['link','line','gap'].includes(d.type))?.refs[0]}
             three={three} fallback={()=>setThree(false)} focus={focus} hover={hover}
             trial={trial} after={after} selected={selected} select={select} inspect={viewPlayer} high={high} move={m=>{if(moment){inspect('');expand(false);setTab('Moment');run(moment.moment_id,m)}}}/>}
           {!clip && !monitor && player && (!trial || hovered || tab==='Player') && <PlayerInfo player={player} color={match[player.team].color} photo={photos[player.id]?.photo} row={separate?undefined:loads.data?.players.find(p=>p.id===player.id)} source={loads.data?.source}/>}
           {moment && <div className="flash" key={moment.moment_id}/>}
-          {!kickoff && (!frame||mode==='error') && <div className="status">{mode==='error'?<button onClick={()=>failedJump.current?jump(failedJump.current):play(time)}>Reconnecting… Retry now</button>:'Connecting to replay...'}</div>}
+          {!kickoff && !clip && (!frame||mode==='error') && <div className="status">{mode==='error'?<button onClick={()=>failedJump.current?jump(failedJump.current):play(time)}>Reconnecting… Retry now</button>:'Connecting to replay...'}</div>}
+          {kickoff && <div className="kickoff" role="group" aria-label="Choose commentary">
+            <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>
+              <div className="eyebrow">{clip?'Video · GPU tracking':match.match_id==='3943043'?'Euro 2024 · Final':match._synthetic?'Synthetic replay':'Match replay'}</div>
+              <h1>{clip?'Camera replay':<>{match.home.name} <em>v</em> {match.away.name}</>}</h1>
+              <button autoFocus className="primary" onClick={()=>begin(true)}><Play size={20} fill="currentColor"/>Kick off, with commentary</button>
+              <button onClick={()=>begin(false)}><VolumeX size={16}/>Watch silently</button>
+            </motion.div>
+          </div>}
         </div>
         {clip && !beat && <div className="caption"><Film/>{video.data && playable(video.data)?credit(video.data):'Video tracking'}</div>}
         {!monitor && beat && tab!=='Player' && <div className="caption">
@@ -358,7 +400,7 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
           {whyId && <button onClick={()=>setWhy(whyId)}><CircleHelp size={18}/> Why?</button>}
         </div>}
       </section>
-      <aside className={expanded?'expanded':''}>
+      {!kickoff && <aside className={expanded?'expanded':''}>
         <nav className="tabs" onTouchStart={e=>touch.current=e.touches[0].clientY} onTouchEnd={e=>{
           if(touch.current===null)return
           const delta=e.changedTouches[0].clientY-touch.current
@@ -368,12 +410,14 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
           {tabs.map((name,i)=>{const Icon=icons[i];return <button key={name} aria-pressed={(monitor?'Player':tab)===name} onClick={()=>switchTab(name)}><Icon size={16}/>{name}</button>})}
         </nav>
         <div className="scroll" ref={tools}>
+        <PanelBoundary key={`${tab}:${monitor}`} back={()=>switchTab('Moment')}>
         {monitor==='clip' && video.data && track!=null?<ClipMonitor video={video.data} track={track} time={trackTime} close={closeMonitor}/>:
         monitor?<Monitor key={monitor} id={monitor} time={time} player={monitored} color={monitored && match[monitored.team].color} photo={photos[monitor]?.photo}
           connections={match.source==='video'?'video':match.match_id==='3943043'?'match':undefined} select={viewPlayer}
           onAskDraw={(marks,meta)=>annotate(marks.length?{marks,meta}:undefined)} close={closeMonitor} why={setWhy} pinned={pinned} pin={pin} risk={(id,level)=>remember(prev=>({...prev,[id]:level}))}/>:
         tab==='Player'?loads.data?<Loads data={loads.data} separate={separate} select={separate?setSampleId:select} selected={separate?sampleId:selected}/>:loads.status:
-        tab==='Ask'?<Ask answer={answer} busy={askState==='busy'} error={askState==='error'} submit={ask} chips={chips}/>:
+        tab==='Ask'?<Ask thread={thread} question={questionBefore} answer={answer} busy={askState==='busy'} error={askState==='error'} submit={ask} chips={chips}
+          shown={beat && beat.say===answer?.answer?words.slice(0,current+1).join(' '):''} photos={photos} players={players}/>:
         tab==='Video'?<div className="tools video-panel"><h2>{videoMoment?.title||'Video tracking'}</h2>
           <div className="radar-slot" ref={setRadar}/>
           {video.data && /soccertrack/i.test(credit(video.data)) && <small>SoccerTrack players are anonymised</small>}
@@ -392,27 +436,20 @@ function Replay({match:source,sound,startMatch,change,fromStart}:{match:Match;so
             {chips.length>0 && <div className="chips">{chips.map(q=><button key={q} onClick={()=>ask(q)}>{q}</button>)}</div>}
           </>:next && <button className="upcoming" aria-label="Next moment" onClick={()=>jump(next)}><SkipForward size={16}/>Next moment {next.t>time && `in ${clock(Math.ceil(next.t-time))}`}</button>}
         </div>}
-        </div>
+        </PanelBoundary></div>
         <div className="actions">
           {videoMoment?<button className="primary" onClick={toggle}><Play/>Continue</button>:<>
             <button className={featured && next?'':'primary'} onClick={toggle}>{playing?<Pause/>:mode==='end'?<RotateCcw/>:<Play/>}{playing?'Pause':featured?'Continue':mode==='end'?'Replay':'Play'}</button>
             {next && !slim && <button className={featured?'primary':''} disabled={mode==='loading'} onClick={()=>jump(next)}><SkipForward/> Next moment</button>}
           </>}
         </div>
-      </aside>
+      </aside>}
     </div>
-    <Timeline start={start} finish={finish} time={time} list={list} play={play} jump={jump}/>
+    <div inert={kickoff}><Timeline start={start} finish={finish} time={time} list={list} play={play} jump={jump}/></div>
     {insight && <div className="ticker"><Radio size={16}/>{clock(insight.t)} &nbsp; {insight.text}</div>}
     <footer><span>Built at Craven Cottage · Cottage Clásico '26</span><span>{match.source==='statsbomb' && !match._synthetic?'Events: StatsBomb open data · Positions reconstructed from 360 snapshots · ':''}{match.source==='metrica'?'Tracking: Metrica sample data ':''}{video.data && playable(video.data) && (!clip || beat) && credit(video.data)}</span></footer>
     {call && <Suspense fallback={<div className="status">Opening call…</div>}><Call t={time} player={monitored?.short_name||monitored?.name||''} close={()=>phone(false)}/></Suspense>}
     {why && <Why id={why} players={clip?[]:players} clip={videoMoment} close={()=>setWhy('')} trace={clip?videoMoment?.trace_url:monitor?undefined:tab==='Ask'?answer?.trace_url:moment?.trace_url}/>}
-    {kickoff && <div className="kickoff" role="dialog" aria-modal="true" aria-label="Kick off">
-      <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>
-        <h1>{match.home.name} <em>v</em> {match.away.name}</h1>
-        <button autoFocus className="primary" onClick={()=>begin(true)}><Play size={20} fill="currentColor"/>Kick off, with commentary</button>
-        <button onClick={()=>begin(false)}><VolumeX size={16}/>Watch silently</button>
-      </motion.div>
-    </div>}
   </main>
 }
 import('./router').then(({Router})=>createRoot(document.getElementById('root')!).render(<Router app={<App/>}/>))

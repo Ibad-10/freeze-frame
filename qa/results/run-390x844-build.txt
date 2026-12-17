@@ -1,0 +1,26 @@
+PASS 01 landing (8021 ms) status 200 enterButton=true fps=40.5
+PASS 02 enter app (6197 ms) kickoffGate=true url=/app players=22 canvas=0
+PASS 03 live match plays (7505 ms) clock 22:28 -> 22:31; fps 58.7 worst 50.1 ms jank 1; syntheticLabel=false
+PASS 04 freeze at a moment (N / Next moment) (7082 ms) froze in 115 ms; clock held at 24:15; frozenText=true; fps 60
+PASS 05 beats and drawings (1949 ms) beats=3 drawings=2 caption="GAFFER
+Kobbie Mainoo is level with the line and surging
+WHY?"
+PASS 06 tap a drawing -> Why drawer (2265 ms) sql=false verified=true langfuse=false
+PASS 07 caption Why? button -> drawer (2645 ms) sql=false verified=true langfuse=false "WHY THIS DRAWING? SPEED KOBBIE MAINOO = 8.8 M/S References: Kobbie Mainoo Measured Gaffer Tolerance Verified Source: clickhouse For analysts: show the query How is this calculated?"
+PASS 08 Escape closes drawer (3370 ms) 
+FAIL 09 drag a defender -> what-if (13660 ms) locator.waitFor: Timeout 12000ms exceeded.
+FAIL 10 what-if Before/After toggle (467 ms) no Before toggle
+FAIL 11 load card (9136 ms) locator.tap: Timeout 8000ms exceeded.
+FAIL 12 Ask the gaffer (8938 ms) locator.tap: Timeout 8000ms exceeded.
+FAIL 13 video view (8847 ms) locator.tap: Timeout 8000ms exceeded.
+FAIL 14 next moment button (8990 ms) locator.tap: Timeout 8000ms exceeded.
+FAIL 15 speed buttons 1x 4x 16x (8982 ms) locator.tap: Timeout 8000ms exceeded.
+FAIL 16 truth scan (704 ms) no SoccerTrack video credit
+PASS 17 final layout audit (665 ms) overflowX=false clipped=0 offscreen=1 small=1 overlaps=8 lowContrast=0
+
+390x844: 9/17 steps passed
+request counts {"/mock/match.json":1,"/mock/moment.json":1,"/mock/whatif.json":1,"/mock/why.json":1,"/mock/video.json":1,"/mock/frames.json":1,"/api/match":1,"/api/ch_stats":18,"/api/load":1,"/api/video":1,"/api/frame":2,"/api/stream":1,"/api/audio/f806c24d22deff25703a.mp3":1,"/api/moment/:id":1,"/api/audio/9bc80cf740be10afe31f.mp3":1,"/api/audio/2a97f38a73fbf2f66020.mp3":1,"/api/why/:id":3}
+navigations ["17:03:05 http://localhost:4317/","17:03:13 http://localhost:4317/app"]
+slow ["1753 ms GET /api/load"]
+failed ["GET http://localhost:8000/api/stream?from=1345&speed=1 net::ERR_ABORTED"]
+console 0 pageerrors 0 failed 1 bad 0

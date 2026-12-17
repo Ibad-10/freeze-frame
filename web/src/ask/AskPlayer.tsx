@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ExternalLink, Mic, MicOff, Send, Square, X } from 'lucide-react'
+import { ChevronDown, ExternalLink, Mic, MicOff, Send, Square, Volume2, X } from 'lucide-react'
 import { media, mock } from '../api'
 import './ask.css'
 
@@ -12,7 +12,7 @@ export type AskNumber = { label: string; value: number; shown?: string; sql: str
 export type AskAnswer = {
   id: string; question: string; t: number; answer: string; say: string; draw: AskMark[]; numbers: AskNumber[]
   verified: boolean; trace_url?: string | null; audio_url?: string; words?: AskWord[]; cached?: boolean; ms?: number
-  steps?: { tool: string; ms?: number }[]; _synthetic?: boolean
+  steps?: { tool: string; ms?: number }[]; _synthetic?: boolean; follow_ups?: string[]
 }
 export type AskDrawMeta = { say: string; words: AskWord[] | null; audio: HTMLAudioElement | null }
 type Props = {
@@ -52,6 +52,8 @@ export function AskPlayer({ playerId, t, name, onDraw }: Props) {
   const [busy, setBusy] = useState(false)
   const [steps, setSteps] = useState<Step[]>([])
   const [result, setResult] = useState<AskAnswer>()
+  const [past, setPast] = useState<AskAnswer[]>([])
+  const [pending, setPending] = useState('')
   const [error, setError] = useState('')
   const [ready, setReady] = useState<Record<string, boolean>>({})
   const [listening, setListening] = useState(false)
@@ -63,6 +65,11 @@ export function AskPlayer({ playerId, t, name, onDraw }: Props) {
   const stop = useRef<() => void>(() => {})
   const audio = useRef<HTMLAudioElement | null>(null)
   const rec = useRef<Recognition | null>(null)
+  const sheet = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (open && !matchMedia('(max-width:720px)').matches)
+      sheet.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [open, result, steps.length])
   const hasMic = typeof window !== 'undefined' && !!((window as unknown as Record<string, unknown>).SpeechRecognition
     || (window as unknown as Record<string, unknown>).webkitSpeechRecognition)
   const who = name || 'this player'
@@ -143,14 +150,30 @@ export function AskPlayer({ playerId, t, name, onDraw }: Props) {
   }
 
   function finish(a: AskAnswer) {
-    setResult(a)
     setBusy(false)
+    if (!a?.answer?.trim() || !a.say) {
+      console.warn('ask: empty answer', a)
+      setError('No answer came back for that one. Try asking another way.')
+      return
+    }
+    setResult(a)
     voice(a)
   }
 
-  async function post(question: string, at: number) {
+  function replay(a: AskAnswer) {
+    silence()
+    if (!a.audio_url) { voice(a); return }
+    const el = new Audio(media(a.audio_url))
+    audio.current = el
+    onDraw?.(a.draw, { say: a.say, words: a.words ?? null, audio: el })
+    el.onplay = () => setSpeaking(true)
+    el.onended = () => setSpeaking(false)
+    el.play().catch(() => setSpeaking(false))
+  }
+
+  async function post(question: string, at: number, history: { q: string; a: string }[]) {
     const r = await fetch(media(`/api/player/${enc(playerId)}/ask`), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, t: at }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, t: at, history }),
       signal: AbortSignal.timeout(70000),
     })
     if (!r.ok) throw Error(`ask ${r.status}`)
@@ -163,21 +186,26 @@ export function AskPlayer({ playerId, t, name, onDraw }: Props) {
     stop.current()
     silence()
     onDraw?.([])
+    const thread = [...past, ...(result ? [result] : [])].filter(r => r.verified && !r._synthetic).slice(-6)
+    const history = thread.slice(-4).map(r => ({ q: r.question, a: r.answer }))
+    setPast(thread)
     setText('')
     setOpen(true)
     setError('')
     setResult(undefined)
     setSteps([])
     setBusy(true)
+    setPending(question)
     const at = +time.current.toFixed(1)
     if (mock) { setTimeout(() => finish(synthetic(playerId, question, at)), 500); return }
     let done = false
-    const src = new EventSource(media(`/api/player/${enc(playerId)}/ask/stream?q=${enc(question)}&t=${at}`))
+    const h = history.length ? `&h=${enc(JSON.stringify(history))}` : ''
+    const src = new EventSource(media(`/api/player/${enc(playerId)}/ask/stream?q=${enc(question)}&t=${at}${h}`))
     const fallback = () => {
       if (done) return
       done = true
       src.close()
-      post(question, at).then(finish).catch(() => { setBusy(false); setError('No answer right now. Try again in a moment.') })
+      post(question, at, history).then(finish).catch(() => { setBusy(false); setError('No answer right now. Try again in a moment.') })
     }
     const watchdog = setTimeout(fallback, 75000)
     stop.current = () => { done = true; clearTimeout(watchdog); src.close() }
@@ -237,15 +265,21 @@ export function AskPlayer({ playerId, t, name, onDraw }: Props) {
       </button>}
       <button type="submit" aria-label="Ask" disabled={busy || !text.trim()}><Send size={19} /></button>
     </form>
-    {open && <div className="ask-sheet" role="dialog" aria-label="Answer" aria-live="polite">
+    {open && <div ref={sheet} className="ask-sheet" role="dialog" aria-label="Answer" aria-live="polite">
       <div className="ask-grab" aria-hidden />
       <div className="ask-sheet-head">
-        <small>{result?.question ?? (busy ? 'Thinking…' : '')}</small>
+        <small>Chat about {who}</small>
         <div>
           {speaking && <button aria-label="Stop voice" onClick={() => { silence(); setWord(1e4) }}><Square size={16} /></button>}
           <button aria-label="Close answer" onClick={close}><X size={20} /></button>
         </div>
       </div>
+      {past.map((p, i) => <div className="ask-turn" key={i}>
+        <p className="ask-q">{p.question}</p>
+        <div className="ask-a"><p>{p.answer}</p>
+          <button aria-label="Play this answer" onClick={() => replay(p)}><Volume2 size={17} /></button></div>
+      </div>)}
+      <p className="ask-q">{result?.question ?? pending}</p>
       {busy && <ol className="ask-steps">
         {steps.length === 0 && <li className="now">Starting…</li>}
         {steps.map((s, i) => <li key={i} className={i === steps.length - 1 ? 'now' : ''}>
@@ -265,7 +299,11 @@ export function AskPlayer({ playerId, t, name, onDraw }: Props) {
           {result.cached && <span className="ask-badge">Precomputed</span>}
           {!result.cached && result.ms != null && <span>{(result.ms / 1000).toFixed(1)} s</span>}
           {result.trace_url && <a href={result.trace_url} target="_blank" rel="noreferrer">Trace <ExternalLink size={13} /></a>}
+          {!speaking && <button className="ask-replay" aria-label="Play this answer" onClick={() => replay(result)}><Volume2 size={17} /></button>}
         </div>
+        {!!result.follow_ups?.length && <div className="ask-chips ask-follow">
+          {result.follow_ups.map(f => <button key={f} className="ask-chip" disabled={busy} onClick={() => ask(f)}>{f}</button>)}
+        </div>}
         {result.numbers.length > 0 && <details className="ask-numbers">
           <summary>Show the numbers <ChevronDown size={16} /></summary>
           <ul>{result.numbers.map((n, i) => <li key={i}>

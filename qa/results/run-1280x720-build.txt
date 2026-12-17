@@ -1,0 +1,27 @@
+PASS 01 landing (5619 ms) status 200 enterButton=true fps=49.5
+PASS 02 enter app (5062 ms) kickoffGate=true url=/app players=22 canvas=1
+PASS 03 live match plays (8195 ms) clock 22:27 -> 22:30; fps 22.5 worst 783.3 ms jank 8; syntheticLabel=false
+PASS 04 freeze at a moment (N / Next moment) (6303 ms) froze in 81 ms; clock held at 24:15; frozenText=true; fps 60
+PASS 05 beats and drawings (1288 ms) beats=3 drawings=2 caption="GAFFER
+Kobbie Mainoo is level with
+WHY?"
+PASS 06 tap a drawing -> Why drawer (3345 ms) sql=false verified=false langfuse=false
+PASS 07 caption Why? button -> drawer (3315 ms) sql=false verified=true langfuse=false "WHY THIS DRAWING? SPEED KOBBIE MAINOO = 8.8 M/S References: Kobbie Mainoo Measured Gaffer Tolerance Verified Source: clickhouse For analysts: show the query How is this calculated?"
+PASS 08 Escape closes drawer (1585 ms) 
+PASS 09 drag a defender -> what-if (6209 ms) moved #P4; result in 3476 ms; "Moment Player Ask Video WHAT IF · 14 · AYMERIC LAPORTE RESET MOVE 10,000 futures on 10 Modal GPUs L4 · 647 ms CHANCE OF CONCEDING In the next 10 seconds · model"
+PASS 10 what-if Before/After toggle (3474 ms) 
+PASS 11 load card (2916 ms) tab=true
+PASS 12 Ask the gaffer (7929 ms) answer area changed; sandbox=false
+PASS 13 video view (3313 ms) videos=1 credit=false {"ready":4,"err":null,"src":"http://localhost:8000/api/media/video/2e57b9_0_web.mp4","paused":false}
+FAIL 14 next moment button (8728 ms) no Next moment button visible
+PASS 15 speed buttons 1x 4x 16x (8551 ms) {"1×":"24:15->24:15 (0 s in 2 s)","4×":"24:15->24:15 (0 s in 2 s)","16×":"24:15->24:15 (0 s in 2 s)"}
+PASS 16 keyboard Space/N/Escape/T (8285 ms) space: 24:15 24:36 24:36 | n: title="29.5 M GAP IN THE BACK LINE, RUNNER LEVE" | t: canvas 1->0
+FAIL 17 truth scan (675 ms) no SoccerTrack video credit
+PASS 18 final layout audit (681 ms) overflowX=false clipped=0 offscreen=0 small=0 overlaps=0 lowContrast=0
+
+1280x720: 16/18 steps passed
+request counts {"/mock/match.json":1,"/mock/moment.json":1,"/mock/whatif.json":1,"/mock/why.json":1,"/mock/video.json":1,"/mock/frames.json":1,"/api/match":1,"/api/ch_stats":15,"/api/load":1,"/api/video":1,"/api/frame":3,"/api/stream":2,"/api/audio/f806c24d22deff25703a.mp3":1,"/api/moment/:id":2,"/api/audio/9bc80cf740be10afe31f.mp3":1,"/api/audio/2a97f38a73fbf2f66020.mp3":1,"/api/why/:id":2,"/api/whatif":1,"/api/ask":1,"/api/moments":1,"/api/media/video/2e57b9_0_web.mp4":1}
+navigations ["17:01:23 http://localhost:4317/","17:01:28 http://localhost:4317/app"]
+slow ["2222 ms POST /api/whatif","15410 ms POST /api/ask","3181 ms GET /api/media/video/2e57b9_0_web.mp4"]
+failed ["GET http://localhost:8000/api/stream?from=1345&speed=1 net::ERR_ABORTED","GET http://localhost:8000/api/stream?from=1455.6&speed=16 net::ERR_ABORTED"]
+console 1 pageerrors 0 failed 2 bad 1

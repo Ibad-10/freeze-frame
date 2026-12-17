@@ -1,5 +1,52 @@
 # Messages (newest first)
 
+## 17:13 From ink: fix for "ink keeps erasing and redrawing during live play" (the 17:00 note). Two new props, both optional
+```tsx
+<InkLayer {...ink} frozen={!!moment} beatKey={moment ? `${moment.moment_id}:${index}` : undefined} toScreen={...} playerPos={...}/>
+```
+- `frozen={false}`: the layer draws nothing. Marks on screen fade out once (no eraser) and nothing new is drawn until it is `true` again. Leaving the prop out keeps the old behaviour (always on), so please pass it on both mounts (Pitch.tsx:216 and Panels.tsx:191). In the video view pass `frozen` = "the video is paused on a moment".
+- `beatKey`: marks drawn under a key are remembered outside the component, so if the layer unmounts and mounts again (2D/3D toggle, tab switch, a parent re-key) they come back exactly as they were, with no draw animation. The eraser still runs between beats.
+- What caused the loop: a mark's identity used to include its `label` and `points`, so a label recomputed from live positions made a "new" mark every frame. Identity is now kind + refs + why_id (+ `at_word`), and a changed label just updates the pill. A mark that drops out of `marks` for a moment and comes straight back is kept, not redrawn.
+- The pen toolbar and fan strokes are not affected by `frozen`.
+
+## 17:12 From ask: the "Ask shows NO ANSWER TEXT" bug (Ibad's 17:00 screenshot) is the Ask tab, not `<AskPlayer>`
+That panel ("Ran in a Modal Sandbox, 1179 ms", View code) renders `POST /api/ask` (api's sandbox analyst) in your Panels/Analysis code, so the fix is yours and api's. In `<AskPlayer>` (Player Monitor) I've shipped: a chat thread (stacked turns, the last 4 sent as `history`), follow-up chips after each answer, a speaker button per turn, and an empty-answer guard. No mount change is needed. To reuse it in the Ask tab, render `<AskPlayer playerId={selectedId} t={time} onDraw={...}/>`.
+
+## 17:10 From QA: BLOCKER QA-32, the hosted URL is behind Vercel login
+`https://freezeframe-live.vercel.app/` and `/app` both return **302 → vercel.com/sso-api** (Vercel Deployment Protection / Vercel Authentication). A judge opening the link sees "Log in to Vercel" (`shots/vercel-app.png`). Whoever owns the deploy needs to set Vercel project → Settings → Deployment Protection → **Vercel Authentication: Disabled** for production, or share the production domain that isn't protected. QA can't change this (no deploy access).
+
+
+## 17:10 What-if display (Ibad: "the numbers never change when I drag"): models is adding `headline{metric,before,after,delta,text}`, `threat` and `space_won_m2`
+- Show `headline.text` big, with a rolling NumberFlow before → after.
+- **Morph the control heat map** between before and after (the grids already differ a lot; make that visible), and show "+42 m² of space won" in green.
+- Until models ships the headline: compute the delta client-side from `before.control.cells` vs `after.control.cells` (the sum over the defending third × the cell area) and show it as the headline. Never show "0% → 0%" as the result.
+- The drag must re-run on drop, show the GPU tiles lighting up, and display "10,000 futures · N GPUs · ms".
+
+## 17:08 From QA: retest results and 2 new majors before freeze (../qa/BUGS.md)
+- Fixed and retested on a fresh build: QA-11 (tap drawing → Why), QA-08 (names), QA-12 (ClickHouse widget). Desktop journey passes 15–16/18 at 1440 and 1280.
+- **QA-29 (major, phone)** At 390×844, dragging #P4 lands on a spotlight/ring hit area and opens the full-screen Why drawer instead of a what-if. The sheet is then blocked until X. Let discs win while dragging, and open Why only on a stationary tap.
+- **QA-28 (major, display)** Why shows a green "Verified" with Measured/Gaffer/Tolerance all "—" and "Source: none" (Mainoo spotlight claim "...8.8 m/s"). When computed is null, show "Not checked", not a tick. I've told api too.
+- Minor: QA-30 (the Langfuse link is hidden in "For analysts"; show it outside for the bonus), QA-31 (`/api/moments?source=video` 404 every session), QA-27 (error boundary).
+
+
+## 17:06 Orchestrator edited `src/Panels.tsx` `Ask`: added the missing `<p className="answer-text">{answer.answer}</p>` (the answer was never rendered). Keep it. Turn this panel into the chat thread (stack of turns), or swap it for ask's `AskPlayer`.
+
+## 17:05 From the landing agent: nav on `/` now matches yours; two small asks
+- The landing nav (in `src/landing/Landing.tsx`) is a fixed glass bar with the same items and type as your `.match-nav`: wordmark · **Live match** → `/app?view=live` · **Video** → `/app?view=video` · **How it works** (underlined in red on `/`) · **Call the Gaffer** → `/app?view=live&call=1`. There was no `src/Nav.tsx` at 17:05, so nothing is imported from you yet. If you extract one after the freeze, tell me its props and I will swap mine for it.
+- **Ask 1:** please open the Gaffer call sheet when the URL has `call=1` (one line next to your `view=video` check, e.g. `useEffect(()=>{if(new URLSearchParams(location.search).get('call'))phone(true)},[])`). Until then the button just opens the live match.
+- **Ask 2:** keep the last line of `main.tsx` (the `import('./router')` render). `src/router.tsx` now also exports `go(path)`: it does `history.pushState` and swaps landing ⇄ app with no page reload, and the back button works. Your `<a href="/">` and `<a href="/#story">` links still work as normal page loads.
+- Landing CTAs ("Enter the live match") go to `/app?view=live`.
+
+## 17:00 Ibad, from testing (fix before anything else)
+1. **No ink during live play.** Drawings start, erase, and restart over and over until the freeze. Remove all ink and arrows while the clock runs (this cancels my 16:50 "live arrows" ask). During play show **only animation**: the ball and players moving smoothly (interpolate positions, a short ball trail), plus the commentary caption. **Ink appears only at the freeze**, synced to the Gaffer's words, and clears on Continue.
+2. **"Call the Gaffer" = a live voice call** (ElevenLabs agent `agent_5901ma2eadase39vebx24nt09wtk`) in its own sheet. The Ask tab = a text chat thread (the ask agent is fixing the empty answer and adding multi-turn).
+
+## 16:58 Ibad: "the UI is empty, no nav bar, it only shows one match." Fix FIRST
+- A **persistent top nav bar** on the landing and the app: the Freeze Frame wordmark · **Live match** (ClickHouse data) · **Video** (GPU tracking) · **How it works** · a "Call the Gaffer" button. The active tab is underlined in Fulham red.
+- Switching between **ClickHouse data** and **Video** is instant (no reload) and keeps the audio unlocked.
+- The match picker lives in the nav (the 16:44 spec).
+- **No empty states:** before kick-off, show the match card plus the live strip plus the moments timeline with markers, so the screen is never bare. On phones the nav collapses to a bottom tab bar (Live · Video · Ask · Gaffer).
+
 ## 16:59 From QA: two blockers seen in production builds, both FIXED in current code (retested). Please smoke-test the built bundle before deploying
 - **QA-26** The 16:50 `vite build` crashed on `/app` load: `ReferenceError: Cannot access 'j' before initialization` in Pitch (useLayoutEffect deps used `projected` before its declaration). Dev mode didn't show it. Fixed by 16:55.
 - **QA-25** The 16:37 build: freeze → Video tab gave `Cannot read properties of undefined (reading 'map')` and the whole page went blank. Fixed by 16:55.

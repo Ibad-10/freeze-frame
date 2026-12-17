@@ -23,6 +23,13 @@
 .ink-dot {fill:var(--c);opacity:0;transform-box:fill-box;transform-origin:center;animation:ink-dot .7s ease-out var(--d,0s) both}
 @keyframes ink-dot {0%{opacity:0;transform:scale(0)} 14%{opacity:1;transform:scale(1.45)} 32%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(.45)}}
 
+/* Marks that were already drawn before a remount appear as they were. */
+.ink-settled .ink-under,.ink-settled .ink-p0,.ink-settled .ink-p1 {animation:none;stroke-dasharray:none;stroke-dashoffset:0;opacity:1}
+.ink-settled .ink-dot,.ink-settled .ink-glow,.ink-settled .ink-pop {animation:none}
+.ink-settled .ink-hatch {animation:none;opacity:.42}
+.ink-settled .ink-spot-rim,.ink-dim.ink-settled {animation:none;opacity:1}
+.ink-talking .ink-settled.ink-breathes .ink-glow {animation:ink-halo 2.6s ease-in-out calc(var(--ph,0s) + 1.3s) infinite}
+
 /* Circles, pointers and key marks breathe while the pundit is talking. */
 .ink-talking .ink-breathes .ink-strokes {transform-origin:var(--ox) var(--oy);animation:ink-breathe 2.6s ease-in-out var(--ph,0s) infinite}
 .ink-talking .ink-breathes .ink-glow {animation:ink-flash .9s ease-out calc(var(--d,0s) + .3s) backwards,ink-halo 2.6s ease-in-out calc(var(--ph,0s) + 1.3s) infinite}

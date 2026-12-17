@@ -1,1 +1,0 @@
-{"why_id": "w_1", "claim": "Gap #P3-#P4 = 11.4 m", "refs": ["#P3", "#P4"], "sql": "SELECT ... FROM frames WHERE t = 630 AND id IN ('#P3','#P4')", "computed": 11.38, "claimed": 11.4, "tolerance": 0.3, "verified": true, "model": "pitch_control_v1", "langfuse_url": "https://cloud.langfuse.com/", "_synthetic": true}

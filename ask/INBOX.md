@@ -1,5 +1,12 @@
 # Messages (newest first)
 
+## 17:00 BUG from Ibad's screenshot: Ask shows NO ANSWER TEXT
+The panel shows only "Ran in a Modal Sandbox, 1179 ms", View code, the Langfuse link and 2 follow-up chips. The answer itself is missing. Fix now:
+- Render `answer` prominently at the top, typed word by word, with the numbers as NumberFlow chips.
+- If `answer` is empty, show the error and log it. Never render an empty answer.
+- **Make it a chat thread:** keep previous Q&A turns stacked (user bubble, then Gaffer bubble). The input stays at the bottom, and tapping a follow-up chip adds a new turn. Ibad wants to keep texting, 2nd and 3rd question, with context (send the last 4 turns as `history`).
+- Each Gaffer turn has a speaker button that plays it in the Nathaniel voice.
+
 ## 17:00 Drag-to-ask: accept `area:{x0,y0,x1,y1}` (metres) + `players_in_area` in the ask request.
 The agent queries frames/freeze for that box at t (counts per team, speeds, the ball distance, pitch control in the box via `/pitch_control`). It answers with refs to those players and draws a `zone` mark on the area.
 Also, ElevenLabs Gaffer voice agent (`agent_5901ma2eadase39vebx24nt09wtk`) calls `POST /api/ask {question, t}` as a webhook. Keep that route returning in under 8 s, with a short `answer` field at the top of the JSON (the agent reads it aloud).

@@ -36,6 +36,17 @@ export async function playerPhotos(match:Match):Promise<Record<string,{photo:str
 export type Draw = {type:string; refs:string[]; points?:number[][]; label?:string; color?:string; why_id:string;at_word?:number}
 export type Beat = {say:string; draw:Draw[]; audio_url?:string; word_times?:{word:string; start_s:number}[]}
 export type Line=Beat & {t:number;refs?:string[];kind?:string}
+const speech=new Map<string,Promise<Beat>>()
+export function spokenBeat(beat:Beat) {
+  if(mock || beat.audio_url || !beat.say)return Promise.resolve(beat)
+  if(!speech.has(beat.say)) {
+    const voice=request<{audio_url?:string;words?:{w:string;start:number}[]}>('ask/speak',{text:beat.say})
+      .then(d=>({...beat,audio_url:d.audio_url,word_times:d.words?.map(w=>({word:w.w,start_s:w.start}))}))
+      .catch(()=>beat)
+    speech.set(beat.say,voice)
+  }
+  return speech.get(beat.say)!.then(({audio_url,word_times})=>({...beat,audio_url,word_times}))
+}
 export type Fixture={match_id:string;title:string;competition?:string;sources:string[]}
 export type LiveItem={kind:'tactics'|'fatigue'|'load';text:string;value?:number;player_id?:string;moment_id?:string;at_t?:number}
 export async function commentary(id:string,start:number){
@@ -52,7 +63,8 @@ export type Moment = Mark & {freeze_frame:Frame; beats:Beat[]; chips:string[]; v
 export type Insight = {t:number; text:string; refs:string[]}
 export type Control = {w:number;h:number;cells:number[]}
 type Outcome = {p_concede:number;control:Control;ci95?:number[]}
-export type Simulation = {before:Outcome;after:Outcome;say:string;n_rollouts:number;containers:number;gpu:string;ms:number;trace_url?:string;_synthetic?:boolean;baseline?:{p_concede:number};delta?:{p_concede:number;ci95?:number[]}}
+export type Simulation = {before:Outcome;after:Outcome;say:string;n_rollouts:number;containers:number;gpu:string;ms:number;trace_url?:string;_synthetic?:boolean;baseline?:{p_concede:number};delta?:{p_concede:number;ci95?:number[]}
+  defending?:Side;space_won_m2?:number;headline?:{metric:string;before:number;after:number;delta:number;text:string}}
 export type Evidence = {why_id:string;claim:string;refs:string[];sql:string;computed:number|null;claimed:number|null;tolerance:number|null;verified:boolean;model:string;langfuse_url?:string;trace_url?:string;_synthetic?:boolean;corrected?:boolean;engine?:string}
 export type LoadRow = {id:string;name:string;series:number[];team:string;pct_change:number;red_zone:boolean;note:string;baseline:number;load_risk?:{level:string}}
 export type Load = {players:LoadRow[];metric:string;window_min:number;source?:string;_synthetic?:boolean}
@@ -134,6 +146,11 @@ export async function trackingVideo(localOnly=false) {
   } catch { /* The bundled clip works without the match API. */ }
   return staticVideo()
 }
+export async function soccerTrack(){
+  const response=await fetch('/video/soccertrack_118577_video.json',{signal:AbortSignal.timeout(3500)})
+  if(!response.ok)throw Error('Tracking unavailable')
+  return {...await response.json(),clip_url:'/video/soccertrack_118577_web.mp4'} as Video
+}
 const audioFiles=new Map<string,Promise<string>>()
 export function narration(path:string) {
   const url=media(path)
@@ -148,7 +165,7 @@ export async function request<T>(path:string, body?:unknown, useMock=mock):Promi
     ?`${path.includes('?')?'&':'?'}match_id=${encodeURIComponent(selectedMatch)}`:''
   const url = useMock ? `/mock/${path.split(/[/?]/)[0]}.json` : `${base}/api/${path}${scope}`
   const response = await fetch(url, {
-    signal:AbortSignal.timeout(/^(match|video|live_insights|live\/start|moments\?)/.test(path)?2500:body?50000:30000),
+    signal:AbortSignal.timeout(/^(match|video|live_insights|live\/start|moments\?)/.test(path)?2500:path==='ask/speak'?4000:body?50000:30000),
     ...(!useMock && body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {})
   })
   if (!response.ok) throw Error(`${path.split('/')[0]} unavailable (${response.status})`)

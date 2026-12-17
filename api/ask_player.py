@@ -98,18 +98,34 @@ def _with_voice(out: dict) -> dict:
     return out
 
 
-def _run(pid: str, question: str, t: float, on_step=None, voice: bool = False) -> dict:
+def _run(pid: str, question: str, t: float, on_step=None, voice: bool = False, history=None) -> dict:
     from agent import ask_player_agent
 
     st = data.store()
-    out = ask_player_agent.ask(pid, question, t, on_step=on_step)
+    out = ask_player_agent.ask(pid, question, t, on_step=on_step, **({"history": history} if history else {}))
     if voice:
         _with_voice(out)
-    _store(st.match_id, out)
+    if not history:
+        _store(st.match_id, out)
     return out
 
 
-def answer(pid: str, question: str, t: float, on_step=None) -> dict:
+def _history(raw) -> list:
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError:
+            return []
+    return [dict(q=str(h.get("q") or "")[:200], a=str(h.get("a") or "")[:300])
+            for h in (raw or []) if isinstance(h, dict) and h.get("q")][-4:]
+
+
+def answer(pid: str, question: str, t: float, on_step=None, history=None) -> dict:
+    if history:
+        out = _run(pid, question, t, on_step=on_step, history=history)
+        if on_step:
+            on_step("voice", "Recording the answer")
+        return _with_voice(out)
     hit = cached(pid, question, t) if _qkey(question) in SUGGEST_KEYS else None
     if hit:
         return dict(hit, cached=True, t=round(t, 1), computed_at=hit["t"])
@@ -135,11 +151,11 @@ def ask(pid: str, body: dict = Body(...)):
     if not q:
         raise HTTPException(400, "question is required")
     t = float(body["t"]) if body.get("t") is not None else st.t1
-    return answer(pid, q, t)
+    return answer(pid, q, t, history=_history(body.get("history")))
 
 
 @router.get("/api/player/{pid}/ask/stream")
-async def ask_stream(pid: str, q: str = Query(...), t: float = None):
+async def ask_stream(pid: str, q: str = Query(...), t: float = None, h: str = None):
     st = data.store()
     pid = _norm_pid(pid)
     if pid not in st.pinfo:
@@ -149,7 +165,8 @@ async def ask_stream(pid: str, q: str = Query(...), t: float = None):
 
     def work():
         try:
-            out = answer(pid, q, t, on_step=lambda kind, text: events.put(("step", {"kind": kind, "text": text})))
+            out = answer(pid, q, t, on_step=lambda kind, text: events.put(("step", {"kind": kind, "text": text})),
+                         history=_history(h))
             events.put(("answer", out))
         except Exception as e:  # noqa: BLE001
             log.exception("ask stream failed")
@@ -206,11 +223,17 @@ def precompute_status():
 _state = {"started": False, "planned": 0, "done": 0, "failed": 0}
 
 
-def _submit(pid: str, q: str, t: float):
+def _submit(pid: str, q: str, t: float, cap: bool = True):
+    """Queue a precompute. With cap (the suggest path): skip if this player/question is already queued, or the
+    queue holds 12+ jobs, so a monitor left open during play doesn't stack Mistral calls."""
     key = (pid, _qkey(q), round(t, 1))
     with _lock:
         if key in _inflight:
             return _inflight[key]
+        if cap:
+            same = next((f for k, f in _inflight.items() if k[:2] == key[:2]), None)
+            if same is not None or len(_inflight) >= 12:
+                return same
 
         def job():
             try:
@@ -246,7 +269,7 @@ def precompute(max_moments: int = None, players_per_moment: int = None):
                 if cached(pid, q, m["t"]):
                     continue
                 _state["planned"] += 1
-                futs.append(_submit(pid, q, m["t"]))
+                futs.append(_submit(pid, q, m["t"], cap=False))
     for f in futs:
         try:
             out = f.result(timeout=300)

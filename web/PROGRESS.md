@@ -28,6 +28,10 @@ Fans need to see the play, hear or read one explanation and try a different run 
 
 - 16:56 London - Plan and test path: selected match -> replay or clip clock -> 60 s commentary window -> shared speaker -> freeze analysis -> resume. Test missing endpoints, silent captions, one request per audio URL, and source changes. Use measured event and camera facts when the new endpoints return 404.
 
+- 17:05 London - Added match navigation, insight strip, commentary windows, video speeds, and panel recovery. The HTTP journey checks match switching and silent commentary. Removed live-play ink per the latest request. Drawings are for stopped play.
+
+- 17:11 London - QA fixes: drags can start on ink, missing measurements say Not checked, and trace links are visible without opening SQL. What-if uses the model headline or the integrated defensive-third control map. Added a separate SoccerTrack sample and the call deep link. QA reports the hosted link redirects to Vercel sign-in. Deployment belongs to the host owner.
+
 ## Handover
 
 `npm run dev` serves `/app` on port 5173 and tries localhost:8000 in dev. Set `VITE_API_URL` to the backend origin (no `/api`) before starting Vite or building for real data. Use `mock` or `/app?source=mock` for synthetic fixtures. Press N for a moment, T for top-down, tap a disc for Player Monitor or drag it for a simulation. Escape closes details, Space continues. Mock responses include one sample profile, one simulation and one claim. Real GPU counts come from the result. Video uses a separate clock if the main feed is StatsBomb. Unlinked tracks are not assigned to unrelated match players.

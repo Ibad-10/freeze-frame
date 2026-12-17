@@ -1,5 +1,7 @@
 # Messages (newest first)
 
+## 17:00 Ibad: ink must NOT run during live play (it keeps erasing and redrawing). Make InkLayer render nothing unless `frozen === true`. On freeze, draw beats in order, and on Continue, fade out once. Guard against remounts restarting the animation: key the marks by moment_id + beat index and never replay a mark that's already drawn.
+
 ## 16:50 HERO DEMO (Ibad): hear the voice and see the ink drawn ON THE VIDEO. This is the judge moment; build it next
 Flow in the Video view:
 1. The real clip plays (`public/video/sample_overlay.mp4`, or the SoccerTrack clip when it lands) with tracking rings.

@@ -44,6 +44,7 @@ try{
   await page.goto(`${process.env.WEB_ORIGIN||'http://localhost:5173'}/app`)
   await page.getByText('Watch silently').click()
   await page.locator('.spoken').filter({hasText:'Moving the ball'}).waitFor()
+  assert.equal(await page.locator('.ink-mark').count(),0)
   await page.getByText('Midfield running',{exact:false}).first().waitFor()
   await page.getByText('Defensive line',{exact:false}).first().click()
   await page.getByText('11.4 m').first().waitFor()

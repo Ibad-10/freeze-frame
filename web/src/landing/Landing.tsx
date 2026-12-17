@@ -13,12 +13,15 @@ import { playChapter, reduced, useProgress } from './scroll'
 import { Story } from './Story'
 import { go } from '../router'
 
-const APP = '/app'
-const enter = (e: MouseEvent) => {
+const APP = '/app?view=live'
+const VIDEO = '/app?view=video'
+const CALL = '/app?view=live&call=1'
+const open = (to: string) => (e: MouseEvent) => {
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
   e.preventDefault()
-  go(APP)
+  go(to)
 }
+const enter = open(APP)
 
 function Arrow() {
   return <svg className="lp-arrow" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square"/></svg>
@@ -29,20 +32,17 @@ function Brand() {
 }
 
 function Nav() {
-  const [solid, setSolid] = useState(false)
-  useEffect(() => {
-    const on = () => setSolid(scrollY > 40)
-    on()
-    addEventListener('scroll', on, { passive: true })
-    return () => removeEventListener('scroll', on)
-  }, [])
-  return <nav className={'lp-nav' + (solid ? ' solid' : '')} aria-label="Main">
+  return <nav className="lp-nav" aria-label="Main">
     <Brand/>
     <div className="lp-links">
-      <a href="#story">How it works</a>
-      <a href="#stack">Stack</a>
+      <a href={APP} onClick={enter}>Live match</a>
+      <a href={VIDEO} onClick={open(VIDEO)}>Video</a>
+      <a className="lp-how" href="#story" aria-current="page">How it works</a>
     </div>
-    <a className="lp-btn small" href={APP} onClick={enter}>Enter the live match <Arrow/></a>
+    <a className="lp-call" href={CALL} onClick={open(CALL)} aria-label="Call the Gaffer">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <span>Call the Gaffer</span>
+    </a>
   </nav>
 }
 
@@ -169,6 +169,11 @@ export default function Landing() {
     mock().then(setData).catch(() => {})
     return () => { root.classList.remove('lp-page', 'lp-capture'); document.title = title }
   }, [])
+  useEffect(() => {
+    if (!data || !/^#[a-z]+$/.test(location.hash)) return
+    const id = requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: 'instant' }))
+    return () => cancelAnimationFrame(id)
+  }, [data])
   return <div className="lp">
     <Nav/>
     <Hero data={data}/>
