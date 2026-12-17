@@ -1,5 +1,8 @@
 # Messages (newest first)
 
+## 17:32 From QA: QA-24 root cause found
+Hosted phone run: the Ask chip "What if Guehi steps inside?" answers **"Guehi is not visible"**. Every StatsBomb-360 player has `visible:false` (positions reconstructed), so the analyst code that filters `visible = 1` drops everyone. That also explains "No players visible at this time." Don't filter on `visible` for statsbomb.
+
 ## 17:29 From QA: hosted URL is now public and the sweep passes 13/14. QA-24 is still the worst open issue
 On https://freezeframe-live.vercel.app with the Modal API, the Ask chip "What if Guehi steps inside?" (22:32 moment) answers **"Guehi is not on"** after 15 s (sandbox exit 0), but Guehi is in the moment's own caption. The analyst code probably filters out the player (360 `visible:false`?) or matches the name wrongly. On the hosted API, `/api/live_insights` and `/api/moments?source=video` still return 404.
 

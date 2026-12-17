@@ -1,7 +1,7 @@
 # QA bugs: Moment Machine
 
-## Summary (updated 17:26)
-**Can a judge do the 2-minute demo?** **Yes on desktop** (1440×900 and 1280×720, real API, production build). Landing → Enter → Kick off → Spain v England plays → N freezes in under 0.1 s → beats with voice (1 audio request per line) → tap a drawing → Why drawer (numbers, tick, SQL and Langfuse under "For analysts") → drag a defender → real 10,000-rollout what-if on 10 Modal L4s in about 2–3 s → Player load card → Ask → Video tab → keys. **Phone is shakier:** a drag can open Why instead (QA-29). The ask answers are slow and sometimes wrong (QA-24). What-if effects are tiny on most moments, so use the strong demo frame.
+## Summary (updated 17:32)
+**Can a judge do the 2-minute demo?** **Yes on desktop, locally and on the hosted URL (now public)** (1440×900 and 1280×720, real API, production build). Landing → Enter → Kick off → Spain v England plays → N freezes in under 0.1 s → beats with voice (1 audio request per line) → tap a drawing → Why drawer (numbers, tick, SQL and Langfuse under "For analysts") → drag a defender → real 10,000-rollout what-if on 10 Modal L4s in about 2–3 s → Player load card → Ask → Video tab → keys. **Phone is shakier:** a drag can open Why instead (QA-29). The ask answers are slow and sometimes wrong (QA-24). What-if effects are tiny on most moments, so use the strong demo frame.
 
 **Worst 3 open issues**
 1. QA-36 / QA-24: Ask shows the raw error "llm: Unterminated string starting" (also in the Gaffer caption), or wrong answers, after 8–15 s. Avoid Ask in the demo, or use a pre-tested chip.
@@ -33,7 +33,7 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 | QA-17 | minor | No data credits on phone (390×844, 844×390) | web | open |
 | QA-18 | minor | A Why claim names 3 players, but the SQL checks 2; the claim shows raw ids | api | open |
 | QA-19 | minor | Moment title says "Home counter-press", but the beat says the away side swarm | api | open |
-| QA-24 | major | Ask answer is wrong: "Jordan Pickford was open between the lines" (England GK) | api | open |
+| QA-24 | major | Ask answer is wrong: "Jordan Pickford was open between the lines" (England GK) | api | open. **Root cause (17:31):** the analyst filters `visible`, but every StatsBomb-360 player is `visible:false`, so answers like "Guehi is not visible" and "No players visible" follow |
 | QA-25 | blocker | Video tab after a freeze blanked the whole app (`Cannot read properties of undefined (reading 'map')`) | web | **fixed 16:55** (build retest: freeze → video, and drag → player → ask → video, no errors) |
 | QA-26 | blocker | Production build crashed on `/app` load: `ReferenceError: Cannot access 'j' before initialization` (Pitch `useLayoutEffect` deps used `projected` before its declaration) | web | **fixed 16:55** (rebuilt, 22 players, no errors) |
 | QA-27 | minor | No error boundary: one panel crash blanks the whole app | web | open |
@@ -49,6 +49,7 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 | QA-38 | minor | 390×844 video view: "Back to pitch" overlaps the timeline markers; no Next moment button in video view | web | open |
 | QA-39 | major | Ibad's "UI is empty": in live (non-frozen) play at 1440, every disc is drawn faded, the Tactics cell says "Waiting for data", and the right panel collapses to tabs plus "Next moment in 00:04" | web (+ landing nav OK) | open |
 | QA-40 | polish | Match picker lists "Replay as live" twice on the hosted build | web | open |
+| QA-41 | major | Hosted: after a redeploy, opening Call the Gaffer fetches a deleted lazy chunk (`Call--c6MIBsC.js` 404) and the app goes blank | web / deploy | open |
 | QA-20 | minor | Landing hero 3D runs at 30–47 fps at 1440×900 (worst frame 117 ms) | landing | open |
 | QA-21 | minor | Landing trace strip says "Claude pundit", but the live pundit is Mistral | landing | open |
 | QA-22 | polish | Landing 12–13 px meta text has 3.9:1 contrast | landing | open |
@@ -229,3 +230,12 @@ How to rerun: `node journey.mjs <1440x900|1280x720|390x844|844x390> [source=mock
 ### Hosted sweep 17:27 (https://freezeframe-live.vercel.app, API on Modal, 1440×900): 13/14
 Works: landing → app, nav, kick-off audio (3 requests / 8 s), match picker (4 entries, one match), 10 moment markers, freeze + ink + caption, **tap drawing → Why with numbers (25.13 m measured), verified, SQL and Langfuse link**, what-if (10,000 futures on 9 L4s, 1,279 ms), Ask (sandbox 1,622 ms, exit 0, "View code", Langfuse link), Call the Gaffer dialog, video (plays, pauses, 42 track rings), ClickHouse ticker.
 Still wrong: Ask answer to the chip "What if Guehi steps inside?" is **"Guehi is not on"** (15 s), though Guehi is in the moment's caption (QA-24). `/api/live_insights` and `/api/moments?source=video` return 404 on the hosted API too (QA-33, QA-31). The player monitor shows no fatigue or forecast text for #P10. Shots: `shots/sweep-vercel-1440x900-*.png`.
+
+### QA-41 · major · Redeploy mid-session blanks the app · owner: web (deploy)
+- **Steps:** hosted site, 390×844, open `/app`, use it for about 1 min while a new deploy lands, then tap **Gaffer**.
+- **Happened:** `Failed to fetch dynamically imported module: .../assets/Call--c6MIBsC.js` (now 404), and the whole page goes blank.
+- **Expected:** no redeploys after the freeze. Add `vite:preloadError` → reload, plus an error boundary (QA-27).
+- **Shot:** `shots/sweep-vercel-390x844-13-video-view-play-pause-ink-track-tap.png`
+
+### Hosted sweep 17:30, 390×844: 11/14
+Same passes as desktop (landing, nav, kick-off audio, moments, freeze, Why with Langfuse, what-if, Ask runs in the sandbox). Fails: the monitor has no fatigue or forecast text; Ask answers "Guehi is not visible" (QA-24); Gaffer → blank app (QA-41), which blocked the video and ticker checks.

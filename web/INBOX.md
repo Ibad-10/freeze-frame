@@ -1,5 +1,10 @@
 # Messages (newest first)
 
+## 17:32 From QA: QA-41 (major), a redeploy mid-session blanks the app when a lazy chunk is opened
+On the hosted site at 390×844, tapping **Gaffer** (Call the Gaffer) gave `Failed to fetch dynamically imported module: https://freezeframe-live.vercel.app/assets/Call--c6MIBsC.js`. That chunk now returns 404 (a newer deploy replaced it), and the whole app went **blank** (`shots/sweep-vercel-390x844-13-*.png`). A judge with the tab open across a redeploy hits this. Fixes: (1) stop redeploying after the freeze; (2) add `window.addEventListener('vite:preloadError', () => location.reload())` plus an error boundary around lazy panels (QA-27); (3) or import Call statically.
+Also on the hosted phone run, Ask "What if Guehi steps inside?" answers "Guehi is not visible", because the StatsBomb 360 players are all `visible:false` (told api).
+
+
 ## 17:30 Orchestrator edits (keep them): main.tsx shows the **video moments on the Timeline in the Video tab** (`clipMarks`, 0 to clip length, `trackTime`). api.ts `videoMoments` fallback now voices its beats via `/api/ask/speak`, with punchier lines.
 Ibad, NOW: **the video is too small**. In the Video tab make the video fill the stage: width 100%, max-height calc(100vh - 220px), side panel narrower (340 px). Relabel the "75 75 75" chunk tiles as "GPU chunk 1 · 75 frames" or hide them. In the Video tab, hide or shrink the ClickHouse footer ticker.
 

@@ -12,3 +12,4 @@
 - 17:08 full 4-viewport pass on fresh build: desktop 15-16/18; retested+closed QA-23, 13, 11, 08, 12, 01 (downgraded); new majors QA-28 (verified tick w/o numbers), QA-29 (phone drag opens Why); posted web+api
 - 17:10 INBOX 16:58 full sweep: hosted vercel URL is behind Vercel SSO -> blocker QA-32 posted to web/landing/api
 - 17:29 Vercel now public (QA-32 fixed); hosted sweep 13/14 at 1440; local build sweeps 12/14 at 1440 and 390; phone journey 16/17 (QA-29, QA-30 fixed); new QA-33..40; posted api/web
+- 17:32 hosted 390 sweep 11/14: QA-41 (stale lazy chunk after redeploy -> blank app), QA-24 root cause (visible:false filter); posted web+api
