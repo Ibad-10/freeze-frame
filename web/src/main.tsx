@@ -8,7 +8,8 @@ import '@fontsource/barlow-condensed/latin-800.css'
 import '@fontsource/barlow-condensed/latin-800-italic.css'
 import '@fontsource-variable/geist'
 import './style.css'
-import { credit, frameAt, matchInfo, named, offline, momentById, playable, playerPhotos, plays, reconnect, stream, request } from './api'
+import { credit, frameAt, matchInfo, named, offline, momentById, playable, playerPhotos, plays, reconnect, saved, stream, request } from './api'
+import { CONTACT } from './GpuOff'
 import type { Area, PlayEvent } from './api'
 import type { AskDrawMeta, AskMark } from './ask/AskPlayer'
 import type { Frame, Insight, Mark, Match, Moment, Answer, Load, Profile, Track, VideoMoment } from './api'
@@ -149,7 +150,7 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
     const id=p.id || exact?.id || (nearest && distance(nearest)<2?nearest.id:undefined)
     viewPlayer(match.source==='video' && !video.data?.clip_url.startsWith('/video/') && id?id:'clip')
   }
-  const {trial,run,clear,after,setAfter}=useTrial()
+  const {trial,run,example,clear,after,setAfter}=useTrial()
   const pending = useRef(0)
   const failedJump=useRef<Mark|undefined>(undefined)
   const time = frame?.t ?? from
@@ -257,7 +258,8 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
         // a zero distance or speed is a broken query, not an answer
         !/\b0(\.0+)?\s?(km|kilometres|m|metres|km\/h)\b/i.test(r.answer)
       let result:Answer
-      if(/(furthest|farthest|most distance|covered the most|ran the most|most ground)/i.test(question)){
+      // Saved and served player data is for the main match, never the Metrica clip.
+      if(!local && /(furthest|farthest|most distance|covered the most|ran the most|most ground)/i.test(question)){
         // Verified path: the same ClickHouse distance the Player Monitor shows.
         const ids=players.filter(p=>!/^GK$|keeper/i.test(p.position||'')).map(p=>p.id)
         const rows=(await Promise.all(ids.map(id=>request<Profile>(`player/${encodeURIComponent(id)}?t=${time}`).catch(()=>undefined))))
@@ -350,7 +352,8 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
   const current=voice.word<0?words.length-1:voice.word
   const caption=<span className="spoken">{words.slice(0,current+1).map((w,i)=><span key={i} className={i===current?'now':''}>{named(w,clip?[]:players)} </span>)}</span>
   const whyId=canDraw && !voice.live && (drawings[0]?.why_id || beat?.draw[0]?.why_id)
-  const chips=area?["What's happening here?","Who's overloaded?","Is this space dangerous?"]:moment?.chips?.map(q=>named(q,players))??[]
+  // Free questions need the live agent. This one is worked out from the saved player data.
+  const chips=saved && !match._synthetic?(local || time<60?[]:['Who has covered the most ground?']):area?["What's happening here?","Who's overloaded?","Is this space dangerous?"]:moment?.chips?.map(q=>named(q,players))??[]
   return <main className={`wrap ${playing?'playing':''} ${featured?'stopped':''} ${three?'cinema':''} ${slim?'slim':''} ${kickoff?'ready':''}`}
     onPointerMove={e=>{
       if(e.pointerType!=='mouse')return
@@ -386,7 +389,7 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
         <Popover.Portal><Popover.Content align="end" sideOffset={8} className="settings-panel">
           <div className="eyebrow">Replay speed</div>
           <div className="speeds">{[1,4,16].map(s=><Popover.Close key={s} aria-pressed={s===speed} onClick={()=>{setLive(false);setLiveStatus('');setSpeed(s);if(playing)setFrom(time)}}>{s}×</Popover.Close>)}</div>
-          {!match._synthetic && match.match_id==='3943043' && <Popover.Close onClick={toggleLive}>{live?'Replay mode':'Live feed'}</Popover.Close>}
+          {!saved && !match._synthetic && match.match_id==='3943043' && <Popover.Close onClick={toggleLive}>{live?'Replay mode':'Live feed'}</Popover.Close>}
           <a href="/#story">How it works</a>
           <Popover.Close onClick={()=>setThree(!three)}>{three?'2D · Top down':'3D · Broadcast'}</Popover.Close>
           <button onClick={voice.toggle}>{voice.muted?<VolumeX size={17}/>:<Volume2 size={17}/>} Commentary {voice.muted?'off':'on'}</button>
@@ -399,6 +402,7 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
           <span className="live"><i/> {live?'Live feed':'Live · Replay'}</span>
           {liveStatus && <span className="offline">{liveStatus}</span>}
           {match._synthetic && <span className="synthetic">Synthetic</span>}
+          {saved && !match._synthetic && <a className="gpu-off" href={CONTACT} target="_blank" rel="noreferrer">GPUs are off · saved replay. To test it live, contact Ibad</a>}
           {local && !clip && <span>Metrica · First 57 seconds</span>}
           {offline && !local && <span role="status" className="offline">Backend offline · retrying</span>}
           {moment && !clip && !monitor && <span className="direction">Drag a player or select an area <ArrowRight size={16}/></span>}
@@ -456,7 +460,7 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
           {video.data && playable(video.data) && <><div className="compute"><Film size={20}/> {video.data._synthetic?'Synthetic · ':''}{video.data.frames_processed.toLocaleString('en-GB')} frames · {video.data.gpu_containers} Modal {video.data.gpu} GPUs · {+(video.data.ms/1000).toFixed(1)} s</div>
           <p>{match.source==='video'?'Match camera':'Separate tracking clip'} · {video.data.fps} fps</p></>}
           </div>:
-        trial && moment ? <Result trial={trial} match={match} player={frame?.players.find(p=>p.id===trial.move.id)} after={after} setAfter={setAfter} reset={reset} retry={()=>run(moment.moment_id,trial.move)}/> : <div className="story" key={moment?.moment_id ?? 'play'}>
+        trial && moment ? <Result trial={trial} match={match} player={frame?.players.find(p=>p.id===trial.move.id)} after={after} setAfter={setAfter} reset={reset} retry={()=>saved && !match._synthetic?example(moment.moment_id):run(moment.moment_id,trial.move)}/> : <div className="story" key={moment?.moment_id ?? 'play'}>
           {featured?<><div className="eyebrow">Moment freeze <span>/ {clock(featured.t)}</span></div>
             <motion.h1 initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>{named(featured.title,players)}</motion.h1>
             <span className="kind">{featured.kind_label || featured.kind.replaceAll('_',' ')}</span>
@@ -464,7 +468,7 @@ function Replay({match:source,primary,sound,startMatch,change,fromStart,call,pho
               <span>{index+1} / {moment.beats.length}</span>
               {moment.beats.map((_,i)=><button key={i} aria-label={`Play beat ${i+1}`} aria-pressed={i===index} onClick={()=>i===index?voice.restart():setIndex(i)}><i/></button>)}
             </div>:<div className="await-line" role="status" aria-label="Preparing commentary"/>}
-            {chips.length>0 && <div className="chips">{chips.map(q=><button key={q} onClick={()=>ask(q)}>{q}</button>)}</div>}
+            {(chips.length>0 || saved) && <div className="chips">{saved && moment && !match._synthetic && <button onClick={()=>example(moment.moment_id)}>What if? See a saved GPU run</button>}{chips.map(q=><button key={q} onClick={()=>ask(q)}>{q}</button>)}</div>}
           </>:next && <button className="upcoming" aria-label="Next moment" onClick={()=>jump(next)}><SkipForward size={16}/>Next moment {next.t>time && `in ${clock(Math.ceil(next.t-time))}`}</button>}
         </div>}
         </PanelBoundary></div>

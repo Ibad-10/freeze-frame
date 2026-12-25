@@ -3,7 +3,7 @@
 //   node deploy/record_demo.mjs
 //
 // Frontend: WEB_URL if set (e.g. http://localhost:5173, the web agent's dev server, which talks to localhost:8000).
-// Otherwise the script starts its own Vite dev server for ../web on localhost:5199 whose VITE_API_URL is API_URL,
+// Otherwise the script starts its own Vite dev server for ../web on localhost:5199 whose VITE_LIVE_API is API_URL,
 // or localhost:8000 when that API is healthy, or the Modal deployment as a fallback.
 // One headless browser, closed at the end.
 import { mkdirSync, renameSync, rmSync, existsSync, readdirSync } from 'node:fs'
@@ -25,7 +25,7 @@ async function healthy(url) {
 let server, base = process.env.WEB_URL, api = process.env.API_URL
 if (!base) {
   if (!api) api = (await healthy('http://localhost:8000')) ? 'http://localhost:8000' : MODAL_API
-  process.env.VITE_API_URL = api
+  process.env.VITE_LIVE_API = api
   const { createServer } = await import(pathToFileURL(join(web, 'node_modules', 'vite', 'dist', 'node', 'index.js')).href)
   server = await createServer({ root: web, configFile: false, cacheDir: join(here, '.vite'), logLevel: 'warn',
     // No HMR or file watching: other agents keep editing ../web, and a hot update mid-take can break the page.

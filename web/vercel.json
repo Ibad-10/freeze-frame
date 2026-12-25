@@ -2,5 +2,5 @@
   "framework": "vite",
   "buildCommand": "npx vite build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!assets/|mock/).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!assets/|mock/|snapshot/).*)", "destination": "/index.html" }]
 }

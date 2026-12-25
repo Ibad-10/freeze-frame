@@ -136,10 +136,62 @@ export function credit(video:Video) {
   return /soccertrack/i.test(`${video.clip_url} ${video.label}`)?'Video: SoccerTrack v2 (Scott et al.), CC BY 4.0':'Video: research sample clip'
 }
 
-const base = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV?'http://localhost:8000':'mock')).replace(/\/+$/, '')
+// The site plays saved answers from /snapshot (made by deploy/snapshot.py), so it needs no server and no GPU.
+// Set VITE_LIVE_API to a running API to switch the live features back on.
+const base = (import.meta.env.VITE_LIVE_API ?? '').replace(/\/+$/, '')
 export let mock = base === 'mock' || new URLSearchParams(location.search).get('source')==='mock'
+export const saved = !base && !mock
 export let offline=false
 let selectedMatch=''
+const files=new Map<string,Promise<unknown>>()
+function savedFile<T>(name:string):Promise<T> {
+  if(!files.has(name))files.set(name,fetch(`/snapshot/${name}.json`,{signal:AbortSignal.timeout(20000)}).then(r=>{
+    if(!r.ok)throw Error(`${name} was not saved`)
+    return r.json()
+  }).catch(e=>{files.delete(name);throw e}))
+  return files.get(name) as Promise<T>
+}
+// One file per match minute, ten rows a second, distances in cm. deploy/snapshot.py documents the row.
+async function savedFrame(t:number):Promise<Frame> {
+  const tick=Math.max(0,Math.round(t*10))
+  const [rows,who]=await Promise.all([savedFile<number[][]>(`frames/${Math.floor(tick/600)}`),
+    savedFile<Pick<Player,'id'|'name'|'num'|'team'>[]>('players')])
+  const row=rows[Math.min(tick%600,rows.length-1)]
+  const [period,home,away,bx,by]=row
+  const players:Player[]=[]
+  for(let i=5;i<row.length;i+=5)players.push({...who[row[i]],x:row[i+1]/100,y:row[i+2]/100,speed:row[i+3]/100,visible:!!row[i+4]})
+  const s=Math.floor(tick/10)
+  return {t:tick/10,clock:`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`,
+    period,score:{home,away},ball:{x:bx/100,y:by/100},players}
+}
+async function savedAnswer(path:string,body?:unknown):Promise<unknown> {
+  const [route,query]=path.split('?')
+  const [kind,id='']=route.split('/').map(decodeURIComponent)
+  const q=new URLSearchParams(query)
+  if(kind==='match' || kind==='load')return savedFile(kind)
+  if(kind==='moment')return savedFile(`moments/${id}`)
+  if(kind==='why')return (await savedFile<Record<string,unknown>>('why'))[id]
+  if(kind==='player'){
+    // The latest saved minute at or before t, so the numbers never look ahead.
+    const profiles=await savedFile<Record<string,Profile>>(`player/${id.replace('#','')}`)
+    const minute=Math.max(...Object.keys(profiles).map(Number).filter(m=>m*60<=Number(q.get('t'))))
+    return profiles[minute]
+  }
+  if(kind==='commentary')return (await savedFile<Line[]>(`commentary/${q.get('match_id')}`))
+    .filter(l=>l.t>=Number(q.get('from_t')) && l.t<Number(q.get('to_t')))
+  if(route==='ask/speak'){
+    const line=(await savedFile<Record<string,Beat>>('speech'))[(body as {text:string}).text]
+    return line && {audio_url:line.audio_url,words:line.word_times?.map(w=>({w:w.word,start:w.start_s}))}
+  }
+}
+export async function savedWhatIf(moment_id:string) {
+  return (await savedFile<Record<string,{move:Move;result:Simulation}>>('whatif'))[moment_id]
+}
+export async function savedAsks<T extends {t:number}>(id:string,t:number):Promise<T[]> {
+  const all=(await savedFile<Record<string,T[]>>('player_asks'))[id]??[]
+  // Same rule as the API: an answer holds for two minutes and never uses later data.
+  return all.filter(a=>a.t<=t+.5 && t-a.t<=120).sort((a,b)=>b.t-a.t)
+}
 export function media(path:string) {
   const url=new URL(path, new URL((mock ? '' : base)+'/', location.origin))
   if(selectedMatch && /^\/api\/(player|ask)\//.test(path))url.searchParams.set('match_id',selectedMatch)
@@ -155,7 +207,7 @@ async function staticVideo():Promise<Video> {
   return {...await response.json(),clip_url:'/video/sample_overlay.mp4'}
 }
 export async function trackingVideo(localOnly=false) {
-  if(localOnly || mock) return staticVideo()
+  if(localOnly || mock || saved) return staticVideo()
   try {
     const data=await request<Video>('video')
     if(!data._synthetic)return data
@@ -177,6 +229,11 @@ export function narration(path:string) {
   return audioFiles.get(url)!
 }
 export async function request<T>(path:string, body?:unknown, useMock=mock):Promise<T> {
+  if(saved && !useMock){
+    const answer=await savedAnswer(path,body)
+    if(!answer)throw Error(`${path.split(/[/?]/)[0]} needs the live API`)
+    return answer as T
+  }
   const scope=selectedMatch && !/[?&]match_id=/.test(path) && path!=='matches'
     ?`${path.includes('?')?'&':'?'}match_id=${encodeURIComponent(selectedMatch)}`:''
   const url = useMock ? `/mock/${path.split(/[/?]/)[0]}.json` : `${base}/api/${path}${scope}`
@@ -192,7 +249,7 @@ export async function request<T>(path:string, body?:unknown, useMock=mock):Promi
 let frames:Frame[] = []
 export async function frameAt(t:number) {
   if(mock)return frames[Math.min(frames.length-1,Math.max(0,Math.round((t-frames[0].t)*10)))]
-  return request<Frame>(`frame?t=${t.toFixed(1)}`)
+  return saved?savedFrame(t):request<Frame>(`frame?t=${t.toFixed(1)}`)
 }
 export async function reconnect() {
   const match=await request<Match>('match',undefined,false)
@@ -230,6 +287,33 @@ export function momentById(id:string) {
 
 type Feed = {frame:(f:Frame)=>void; moment:(m:Moment)=>void; insight:(i:Insight)=>void; end:()=>void; error:()=>void}
 export function stream(match:Match, from:number, speed:number, feed:Feed) {
+  if (saved && !mock && !match.excerpt) {
+    let active=true,busy=false,t=from
+    const next=match.moments_index.filter(m=>m.t>=from).sort((a,b)=>a.t-b.t)[0]
+    const timer=setInterval(async()=>{
+      if(busy)return
+      busy=true
+      try {
+        if(next && t>=next.t){
+          clearInterval(timer)
+          const moment=await momentById(next.moment_id)
+          if(active)feed.moment(moment)
+        }else if(t>match.duration_s){
+          clearInterval(timer)
+          if(active)feed.end()
+        }else{
+          const frame=await savedFrame(t)
+          if(active)feed.frame(frame)
+          t=+(t+speed/10).toFixed(2)
+          savedFrame(Math.min(match.duration_s,t+20*speed)).catch(()=>{})
+        }
+      }catch{
+        clearInterval(timer)
+        if(active)feed.error()
+      }finally{busy=false}
+    },100)
+    return ()=>{active=false;clearInterval(timer)}
+  }
   if (mock || match.excerpt) {
     const localFrames=match.excerpt?.frames??frames
     let active = true

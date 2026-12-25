@@ -135,6 +135,15 @@ Each trace carries session = match id, the moment id and the clock time. Scores 
 
 Pitch control follows Spearman (2018), checked against Laurie Shaw's LaurieOnTracking code: mean absolute error 0.003 per cell. Speed uses Savitzky-Golay smoothing. High-speed running is above 5.5 m/s; a sprint is above 7 m/s for at least 1 s. See `research/MATHS_AUDIT.md` and `web/public/METHODS.md`.
 
+## The live site is a saved replay
+
+The GPUs are switched off to stop the daily bill. The website plays saved files from `web/public/snapshot`: the full match, every moment, player stats, the commentary clips recorded so far, player answers that passed the number check, and one real GPU what-if run per moment. New simulations, new questions and calls to the Gaffer need the live server. To test those, [contact Ibad](https://github.com/Ibad-10).
+
+- **Turn it back on:** deploy the two Modal apps below, then build the website with `VITE_LIVE_API=https://<your-modal-api-url>`.
+- **Turn it off again:** remove `VITE_LIVE_API`, redeploy the site, then run `modal app stop` for `freeze-frame-api`, `moment-models` and `moment-sandbox`.
+- **Refresh the saved files:** `python deploy/snapshot.py <raw_dir> --live` while the API is up.
+- **Check it:** `npm run build`, `npx vite preview --port 4319`, then `node static.mjs` in `web/`. It blocks every outside request.
+
 ## Run it
 
 ```bash

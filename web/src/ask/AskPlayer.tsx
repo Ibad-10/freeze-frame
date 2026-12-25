@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ExternalLink, Mic, MicOff, Send, Square, Volume2, X } from 'lucide-react'
-import { media, mock } from '../api'
+import { media, mock, saved, savedAsks } from '../api'
+import { GpuOff } from '../GpuOff'
 import './ask.css'
 
 export type AskMark = {
@@ -28,6 +29,7 @@ const STEP_LABEL: Record<string, string> = {
   scene: 'ClickHouse', monitor: 'Load card', think: 'Mistral', query: 'ClickHouse', python: 'Modal Sandbox', verify: 'Verifier', voice: 'Voice',
 }
 const enc = encodeURIComponent
+const OFF = 'gpu-off'
 
 function synthetic(id: string, question: string, t: number): AskAnswer {
   return {
@@ -73,11 +75,16 @@ export function AskPlayer({ playerId, t, name, onDraw }: Props) {
   const hasMic = typeof window !== 'undefined' && !!((window as unknown as Record<string, unknown>).SpeechRecognition
     || (window as unknown as Record<string, unknown>).webkitSpeechRecognition)
   const who = name || 'this player'
-  const bucket = Math.floor(t / 30)
+  const bucket = Math.floor(t / (saved ? 1 : 30)) // saved answers expire by the second
 
   useEffect(() => {
     if (mock) return
     let live = true
+    if (saved) {
+      savedAsks<AskAnswer>(playerId, time.current)
+        .then(all => { if (live) setReady(Object.fromEntries(all.map(a => [a.question, true]))) }).catch(() => {})
+      return () => { live = false }
+    }
     fetch(media(`/api/player/${enc(playerId)}/ask/suggest?t=${time.current.toFixed(1)}`), { signal: AbortSignal.timeout(6000) })
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (live && d?.suggestions) setReady(Object.fromEntries(d.suggestions.map((s: { question: string; ready: boolean }) => [s.question, s.ready]))) })
@@ -109,7 +116,7 @@ export function AskPlayer({ playerId, t, name, onDraw }: Props) {
   async function voice(a: AskAnswer) {
     silence()
     let url = a.audio_url, words = a.words ?? null
-    if (!url && !a._synthetic && !mock) {
+    if (!url && !a._synthetic && !mock && !saved) {
       try {
         const r = await fetch(media('/api/ask/speak'), {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: a.say }),
@@ -198,6 +205,17 @@ export function AskPlayer({ playerId, t, name, onDraw }: Props) {
     setPending(question)
     const at = +time.current.toFixed(1)
     if (mock) { setTimeout(() => finish(synthetic(playerId, question, at)), 500); return }
+    if (saved) {
+      let current = true
+      stop.current = () => { current = false }
+      savedAsks<AskAnswer>(playerId, at).then(all => {
+        if (!current) return
+        const hit = all.find(a => a.question === question)
+        if (hit) finish({ ...hit, cached: true, follow_ups: [] })
+        else { setBusy(false); setError(OFF) }
+      }).catch(() => { if (current) { setBusy(false); setError('No answer right now. Try again in a moment.') } })
+      return
+    }
     let done = false
     const h = history.length ? `&h=${enc(JSON.stringify(history))}` : ''
     const src = new EventSource(media(`/api/player/${enc(playerId)}/ask/stream?q=${enc(question)}&t=${at}${h}`))
@@ -286,7 +304,8 @@ export function AskPlayer({ playerId, t, name, onDraw }: Props) {
           <span>{STEP_LABEL[s.kind] ?? s.kind}</span>{s.text}
         </li>)}
       </ol>}
-      {error && <p className="ask-error" role="alert">{error}</p>}
+      {error === OFF ? <GpuOff>New questions need the live server, which is switched off. Questions with a dot have a saved answer.</GpuOff>
+        : error && <p className="ask-error" role="alert">{error}</p>}
       {result && <>
         <p className="ask-say" aria-label={result.say}>{words.slice(0, Math.max(0, word + 1)).map((w, i) =>
           <span key={i} aria-hidden className={i === word && speaking ? 'on' : 'past'}>{w} </span>)}</p>

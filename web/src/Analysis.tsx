@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import NumberFlow from '@number-flow/react'
 import { BadgeCheck, CircleAlert, Cpu, ExternalLink, RotateCcw, X } from 'lucide-react'
-import { displayPlayer, mock, named, request } from './api'
+import { displayPlayer, mock, named, request, saved, savedWhatIf } from './api'
+import { GpuOff } from './GpuOff'
 import type { Control, Evidence, Match, Move, Player, Simulation, VideoMoment } from './api'
 
 export function Trace({url}:{url?:string}) {
@@ -80,6 +81,7 @@ export function useTrial() {
     if(stack.current.moment_id!==moment_id) stack.current={moment_id,moves:[]}
     const moves=[...stack.current.moves.filter(m=>m.id!==move.id),move]
     stack.current.moves=moves
+    if(saved && !mock){set({move,moves,error:true});return}
     set({move,moves}); setAfter(true)
     try {
       const result=await request<Simulation>('whatif',{moment_id,moves})
@@ -98,7 +100,14 @@ export function useTrial() {
       if (version===generation.current) set({move,moves,error:true})
     }
   }
-  return {trial,run,clear,after,setAfter}
+  async function example(moment_id:string) {
+    const version=++generation.current
+    const run=await savedWhatIf(moment_id).catch(()=>undefined)
+    if(version!==generation.current || !run)return
+    stack.current={moment_id,moves:[run.move]}
+    set({move:run.move,moves:[run.move],result:run.result}); setAfter(true)
+  }
+  return {trial,run,example,clear,after,setAfter}
 }
 
 function texture(control:Control,match:Match) {
@@ -145,7 +154,7 @@ function Space({result:r,player,after}:{result:Simulation;player?:Player;after:b
 const pts=(v:number)=>`${v>0?'+':''}${(v*100).toFixed(1)} pts`
 function FanOut({meta}:{meta:Simulation}) {
   return <div className="fanout">
-    <div className="compute"><Cpu size={18}/><span>{meta.n_rollouts.toLocaleString('en-GB')} futures on {meta._synthetic?'simulated Modal GPUs':`${meta.containers} Modal GPUs`}<br/>{meta._synthetic && 'Synthetic · '}{meta.gpu} · {meta.ms} ms</span></div>
+    <div className="compute"><Cpu size={18}/><span>{meta.n_rollouts.toLocaleString('en-GB')} futures on {meta._synthetic?'simulated Modal GPUs':`${meta.containers} Modal GPUs`}<br/>{meta._synthetic?'Synthetic · ':saved && 'Saved run · '}{meta.gpu} · {meta.ms} ms</span></div>
     {!meta._synthetic && <div aria-hidden="true">{Array.from({length:meta.containers},(_,i)=><i key={i} style={{animationDelay:`${i*480/meta.containers}ms`}}/>)}</div>}
   </div>
 }
@@ -172,7 +181,7 @@ export function Result({trial,after,setAfter,reset,retry,match,player}:{trial:Tr
   return <div className="story result">
     <div className="row eyebrow">What if · {player?displayPlayer(player):'New position'}{(trial.moves?.length??1)>1 && ` + ${trial.moves!.length-1} more moved`}<button onClick={reset}><RotateCcw size={16}/> Reset move</button></div>
     {meta && <FanOut key={r?'result':'loading'} meta={meta}/>}
-    {trial.error?<button onClick={retry}>Simulation unavailable · Retry</button>:!r || !current?<><h2>Running futures on Modal GPUs</h2><progress aria-label="Simulating futures"/></>:<>
+    {trial.error && saved && !mock?<><GpuOff>New simulations need the live GPUs, which are switched off.</GpuOff><button onClick={retry}>Show a saved example for this moment</button></>:trial.error?<button onClick={retry}>Simulation unavailable · Retry</button>:!r || !current?<><h2>Running futures on Modal GPUs</h2><progress aria-label="Simulating futures"/></>:<>
       <Space result={r} player={player} after={after}/>
       {percentage(r.before.p_concede)!==percentage(r.after.p_concede) && <>
       <p className="horizon">Chance of conceding in 10 seconds · model estimate</p>

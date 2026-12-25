@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUp, Cpu, Film, Pause, Phone, Play } from 'lucide-react'
-import { clipUrl, displayPlayer, playable, request, soccerTrack, spokenBeat, trackingVideo, videoMoments } from './api'
+import { clipUrl, displayPlayer, playable, request, saved, soccerTrack, spokenBeat, trackingVideo, videoMoments } from './api'
+import { GpuOff } from './GpuOff'
 import { Avatar } from './Monitor'
 import type { Answer, Load, LoadRow, Match, Overlay, Player, Track, Video, VideoMoment } from './api'
 import { InkLayer } from './ink/InkLayer'
@@ -78,7 +79,7 @@ export function Ask({answer,question,thread,shown,photos,players,busy,error,subm
     {thread.map((turn,i)=><section key={i}><p className="question">{turn.question}</p>
       <p className="answer-text">{turn.answer._synthetic?'Synthetic example · ':''}{turn.answer.answer}</p></section>)}
     {question && <p className="question">{question}</p>}
-    {busy?<p role="status">Analysing the play...</p>:error?<p role="alert">The Gaffer couldn't work that one out. Try another question.</p>:answer?<div className="answer">
+    {busy?<p role="status">Analysing the play...</p>:error && saved?<GpuOff>The Gaffer needs the live GPUs for new questions, and they are switched off.</GpuOff>:error?<p role="alert">The Gaffer couldn't work that one out. Try another question.</p>:answer?<div className="answer">
       {answer._synthetic && <small>Synthetic example</small>}
       {subject && <Avatar player={subject} photo={photos[subject.id].photo}/>}
       <p className="answer-text" style={{fontSize:'1.05rem',lineHeight:1.5,margin:'0 0 12px'}}>{shown || answer.answer.split(' ')[0]}</p>
