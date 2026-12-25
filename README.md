@@ -142,6 +142,7 @@ The GPUs are switched off to stop the daily bill. The website plays saved files 
 - **Turn it back on:** deploy the two Modal apps below, then build the website with `VITE_LIVE_API=https://<your-modal-api-url>`.
 - **Turn it off again:** remove `VITE_LIVE_API`, redeploy the site, then run `modal app stop` for `freeze-frame-api`, `moment-models` and `moment-sandbox`.
 - **Refresh the saved files:** `python deploy/snapshot.py <raw_dir> --live` while the API is up.
+- **Publish it:** `vercel deploy --prod` in `web/`, then `vercel alias set <deployment-url> freezeframe-live.vercel.app`. That address does not follow new deployments by itself.
 - **Check it:** `npm run build`, `npx vite preview --port 4319`, then `node static.mjs` in `web/`. It blocks every outside request.
 
 ## Run it
