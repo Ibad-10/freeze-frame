@@ -21,11 +21,12 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sse_starlette.sse import EventSourceResponse
 
 import config
 import data
+import ratelimit
 
 log = logging.getLogger("ask_player")
 router = APIRouter()
@@ -204,7 +205,7 @@ def suggest(pid: str, t: float = None):
     return dict(id=pid, t=round(t, 1), suggestions=out)
 
 
-@router.post("/api/ask/speak")
+@router.post("/api/ask/speak", dependencies=[Depends(ratelimit.per_client(30, 3600))])
 def speak(body: dict = Body(...)):
     out = _with_voice({"say": str(body.get("text") or "")[:400]})
     return dict(audio_url=out.get("audio_url"), words=out.get("words") or [])

@@ -9,7 +9,7 @@ import os
 
 import config  # noqa: F401  (loads .env, sets sys.path)
 
-from fastapi import Body, FastAPI, HTTPException, Query
+from fastapi import Body, Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from sse_starlette.sse import EventSourceResponse
@@ -17,6 +17,7 @@ from sse_starlette.sse import EventSourceResponse
 import ch
 import data
 import moments
+import ratelimit
 import replay
 import service
 from agent import tracing
@@ -152,7 +153,7 @@ def whatif(body: dict = Body(...)):
     return models_client.whatif(body)
 
 
-@app.post("/api/ask")
+@app.post("/api/ask", dependencies=[Depends(ratelimit.per_client(int(os.getenv("ASK_PER_MIN", "10")), 60))])
 def ask(body: dict = Body(...)):
     from agent import sandbox
 
@@ -227,14 +228,6 @@ def report():
     import report as rep
 
     return rep.report()
-
-
-@app.post("/api/admin/reload")
-def admin_reload(source: str = None):
-    st = data.reload(source)
-    service.invalidate()
-    moments.compute(st)
-    return dict(source=st.source, match_id=st.match_id)
 
 
 @app.exception_handler(Exception)

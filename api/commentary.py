@@ -151,6 +151,8 @@ def speak(text: str):
     k = hashlib.sha256(f"{VOICE}|{MODEL}|{text}".encode()).hexdigest()[:20]
     mp3, meta = tts.DIR / f"{k}.mp3", tts.DIR / f"{k}.json"
     if not (mp3.exists() and meta.exists()):
+        if not tts.spend(text):
+            return None
         try:
             r = httpx.post(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}/with-timestamps",
                            headers={"xi-api-key": key}, params={"output_format": "mp3_44100_128"},
@@ -159,6 +161,7 @@ def speak(text: str):
             j = r.json()
         except Exception as e:  # noqa: BLE001
             log.warning("commentary tts failed: %s", str(e)[:160])
+            tts.refund(text)
             return None
         mp3.write_bytes(base64.b64decode(j["audio_base64"]))
         meta.write_text(json.dumps(tts._words(j.get("alignment") or {})))
@@ -175,6 +178,7 @@ def _voice(line):
 
 @router.get("/api/commentary")
 def commentary(match_id: str = "3943043", from_t: float = 0, to_t: float = 60):
+    to_t = min(to_t, from_t + 60)
     lines = [l for l in build(match_id) if from_t <= l["t"] < to_t]
     list(_pool.map(_voice, lines))
     # stay ahead of the clock: voice the next window in the background

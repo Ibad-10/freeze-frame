@@ -34,11 +34,17 @@ def base_url():
     return _url["v"]
 
 
+def _auth():
+    """Modal proxy token headers. Without a token the deployed app answers 401 and callers use their fallbacks."""
+    key, secret = config.env("MODAL_PROXY_TOKEN_ID"), config.env("MODAL_PROXY_TOKEN_SECRET")
+    return {"Modal-Key": key, "Modal-Secret": secret} if key and secret else {}
+
+
 def _post(path, payload, timeout=30.0):
     u = base_url()
     if not u:
         return None
-    r = httpx.post(f"{u}{path}", json=payload, timeout=timeout)
+    r = httpx.post(f"{u}{path}", json=payload, headers=_auth(), timeout=timeout)
     r.raise_for_status()
     return r.json()
 

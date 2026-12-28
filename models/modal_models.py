@@ -234,6 +234,7 @@ async def run_best_move(frame: dict, prev: dict | None = None, attacking: str | 
     """Search 16 candidate positions (2.5 m and 5 m in 8 directions) for each of the defending
     outfield players nearest the ball, in parallel, then confirm the best one with a full what-if."""
     t0 = time.perf_counter()
+    n_search, max_players = min(max(n_search, 50), 2000), min(max(max_players, 1), 10)
     b = frame["ball"]
     if attacking not in ("home", "away"):
         near = min((p for p in frame["players"] if p.get("x") is not None),
@@ -400,11 +401,11 @@ async def whatif(frame: dict, moves: list, n: int = 10000, prev: dict | None = N
 # PUNDIT_BACKEND=model_api: Modal Model APIs (pay per token, no cold start). Needs the Modal
 #   secret "moment-pundit-api" with MODAL_PROXY_TOKEN_ID, MODAL_PROXY_TOKEN_SECRET, MODEL_API_URL
 #   and optionally MODEL_API_MODEL. This is the default.
-# PUNDIT_BACKEND=vllm (fallback): self-served Qwen3-8B on an L4 via vLLM (below).
+# PUNDIT_BACKEND=vllm (fallback): self-served Qwen3-8B on an L4 via vLLM (below), called with the same proxy token.
 
 PUNDIT_BACKEND = os.environ.get("PUNDIT_BACKEND", "model_api")
 MODEL_API_MODEL = os.environ.get("MODEL_API_MODEL", "deepseek-ai/DeepSeek-V4.1-Flash-1214-Fast")
-PUNDIT_SECRETS = [modal.Secret.from_name("moment-pundit-api")] if PUNDIT_BACKEND == "model_api" else []
+PUNDIT_SECRETS = [modal.Secret.from_name("moment-pundit-api")]
 PUNDIT_ENV = {"PUNDIT_BACKEND": PUNDIT_BACKEND}
 
 MODEL_NAME = "Qwen/Qwen3-8B"
@@ -418,7 +419,6 @@ vllm_image = (
     modal.Image.from_registry("nvidia/cuda:12.4.0-devel-ubuntu22.04", add_python="3.11")
     .uv_pip_install("vllm==0.11.2", "huggingface-hub==0.36.0", "requests")
     .env({
-        "VLLM_SERVER_DEV_MODE": "1",
         "TORCH_CPP_LOG_LEVEL": "FATAL",
         "HF_HUB_CACHE": HF_CACHE_PATH,
         "HF_XET_HIGH_PERFORMANCE": "1",
@@ -462,7 +462,6 @@ def _vllm_warmup():
     port=VLLM_PORT,
     exit_grace_period=5,
     target_concurrency=16,
-    unauthenticated=True,
 )
 class PunditLLM:
     @modal.enter()
@@ -498,10 +497,9 @@ async def _llm_url():
 
 async def _llm_target():
     """(base_url, model, headers, extra payload) for the configured pundit backend."""
-    headers = {"Modal-Routing-Affinity-Key": "pundit"}
+    headers = {"Modal-Routing-Affinity-Key": "pundit", "Modal-Key": os.environ["MODAL_PROXY_TOKEN_ID"],
+               "Modal-Secret": os.environ["MODAL_PROXY_TOKEN_SECRET"]}
     if PUNDIT_BACKEND == "model_api":
-        headers["Modal-Key"] = os.environ["MODAL_PROXY_TOKEN_ID"]
-        headers["Modal-Secret"] = os.environ["MODAL_PROXY_TOKEN_SECRET"]
         extra = {"max_tokens": 600, "response_format": {"type": "json_object"},
                  "chat_template_kwargs": {"thinking": False, "enable_thinking": False}}
         return os.environ["MODEL_API_URL"].rstrip("/"), MODEL_API_MODEL, headers, extra
@@ -558,7 +556,7 @@ async def pundit(scene, wait_s: float = 25.0) -> dict:
 @app.function(image=web_image, min_containers=0, max_containers=4, scaledown_window=300, timeout=600,
               secrets=PUNDIT_SECRETS, env=PUNDIT_ENV)
 @modal.concurrent(max_inputs=50)
-@modal.asgi_app()
+@modal.asgi_app(requires_proxy_auth=True)
 def api():
     from fastapi import Body, FastAPI, HTTPException
     from fastapi.middleware.cors import CORSMiddleware
