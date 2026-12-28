@@ -4,8 +4,10 @@ The pundit checks in pundit_core run locally. The model tests call the deployed
 Modal app over HTTP (torch is not loadable on this laptop), so the app must be
 deployed. Set MODELS_API_URL to override the URL.
 """
+import asyncio
 import json
 import os
+from types import SimpleNamespace
 
 import pytest
 
@@ -76,6 +78,39 @@ def test_template_uses_scene_ids_only():
     ok, _, why = pc.check(text, SCENE)
     assert ok, why
     assert set(refs) <= pc.scene_ids(SCENE)
+
+
+def test_vllm_pundit_calls_carry_the_modal_proxy_token(monkeypatch):
+    import modal_models as mm
+
+    async def url():
+        return "https://vllm.test"
+
+    monkeypatch.setattr(mm, "PUNDIT_BACKEND", "vllm")
+    monkeypatch.setattr(mm, "_llm_url", url)
+    monkeypatch.setenv("MODAL_PROXY_TOKEN_ID", "wk-test")
+    monkeypatch.setenv("MODAL_PROXY_TOKEN_SECRET", "ws-test")
+    headers = asyncio.run(mm._llm_target())[2]
+    assert headers["Modal-Key"] == "wk-test" and headers["Modal-Secret"] == "ws-test"
+
+
+def test_best_move_search_size_is_capped(monkeypatch):
+    import modal_models as mm
+
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    def fan_out(frames, pids, n_search, *rest):
+        seen.update(players=len(pids), n_search=max(n_search))
+        raise Stop
+
+    model = SimpleNamespace(best_moves_player=SimpleNamespace(map=SimpleNamespace(aio=fan_out)))
+    monkeypatch.setattr(mm, "PitchModel", lambda: model)
+    with pytest.raises(Stop):
+        asyncio.run(mm.run_best_move(MOCK[0], attacking="home", n_search=10**9, max_players=10**9))
+    assert seen["n_search"] == 2000 and seen["players"] <= 10
 
 
 def test_pundit_endpoint_ids_in_scene():

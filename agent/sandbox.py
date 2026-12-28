@@ -116,7 +116,7 @@ WARM_TTL_S = 1500
 
 
 def _new_sandbox():
-    """One long-lived Sandbox (about 25 min) reused across questions; each question runs as a fresh `python -c`."""
+    """A Sandbox for one run of agent-written code. It lives about 25 min at most, so a spare can wait warm."""
     import modal
 
     st = data.store()
@@ -130,22 +130,41 @@ def _new_sandbox():
                                 secrets=[modal.Secret.from_dict({**creds, "MATCH_ID": st.match_id, "T": "0"})])
 
 
+def _terminate(sb):
+    try:
+        sb.terminate()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def sandbox(fresh: bool = False):
+    """A Sandbox no other run has used: the warm spare, or a new one. The caller terminates it."""
     with _sb_lock:
-        if fresh or _warm["sb"] is None or time.time() - _warm["born"] > WARM_TTL_S:
-            if _warm["sb"] is not None:
-                try:
-                    _warm["sb"].terminate()
-                except Exception:  # noqa: BLE001
-                    pass
-            _warm.update(sb=_new_sandbox(), born=time.time())
-        return _warm["sb"]
+        sb, born = _warm["sb"], _warm["born"]
+        _warm["sb"] = None
+    if sb is not None:
+        if not fresh and time.time() - born <= WARM_TTL_S:
+            return sb
+        _terminate(sb)
+    return _new_sandbox()
+
+
+def _scrub(text: str) -> str:
+    """Drop the database host and password from what a script printed, as is or JSON-escaped."""
+    creds = ch.ro_credentials()
+    for v in (creds["CLICKHOUSE_PASSWORD"], creds["CLICKHOUSE_HOST"]):
+        for shown in {v, json.dumps(v)[1:-1]} - {""}:
+            text = text.replace(shown, "[redacted]")
+    return text
 
 
 def warm():
+    """Keep one unused Sandbox ready for the next run."""
     def run():
         try:
-            sandbox()
+            with _sb_lock:
+                if _warm["sb"] is None:
+                    _warm.update(sb=_new_sandbox(), born=time.time())
             log.info("warm sandbox ready")
         except Exception as e:  # noqa: BLE001
             log.warning("sandbox warm failed: %s", e)
@@ -154,14 +173,14 @@ def warm():
 
 
 def run_code(code: str, t: float) -> dict:
-    """Run code in the warm Modal Sandbox. Returns {stdout, stderr, exit_code, ms, result, sandbox_id}."""
+    """Run code in its own Modal Sandbox. Returns {stdout, stderr, exit_code, ms, result, sandbox_id}."""
     t0 = time.perf_counter()
     src = PRELUDE.replace('T = float(os.environ["T"])', f"T = {float(t)!r}") + "\n" + code + "\n" + EPILOGUE
     for attempt in (0, 1):
         sb = sandbox(fresh=attempt == 1)
         try:
             p = sb.exec("python", "-c", src, timeout=TIMEOUT_S - 5)
-            out, err = p.stdout.read(), p.stderr.read()
+            out, err = _scrub(p.stdout.read()), _scrub(p.stderr.read())
             p.wait()
             rc = p.returncode
             break
@@ -169,6 +188,9 @@ def run_code(code: str, t: float) -> dict:
             if attempt == 1:
                 raise
             log.warning("warm sandbox unusable, recreating: %s", str(e)[:120])
+        finally:
+            _terminate(sb)
+    warm()
     ms = round((time.perf_counter() - t0) * 1000)
     result = None
     for line in out.splitlines():

@@ -2,6 +2,8 @@
 
 python client.py            # HTTP examples against the deployed API
 python client.py --sdk      # same calls through modal.Cls / modal.Function .from_name
+
+The HTTP API needs a Modal proxy token: set MODAL_PROXY_TOKEN_ID and MODAL_PROXY_TOKEN_SECRET.
 """
 import json
 import os
@@ -23,7 +25,9 @@ SCENE = "\n".join([
 
 def post(path, body, timeout=300):
     req = urllib.request.Request(API + path, data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"})
+                                 headers={"Content-Type": "application/json",
+                                          "Modal-Key": os.environ.get("MODAL_PROXY_TOKEN_ID", ""),
+                                          "Modal-Secret": os.environ.get("MODAL_PROXY_TOKEN_SECRET", "")})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
 

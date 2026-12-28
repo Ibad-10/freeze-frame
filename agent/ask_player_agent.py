@@ -35,7 +35,9 @@ NO_ANSWER = "I can't back that up with the tracking numbers yet, so I won't gues
 SANDBOX_APP = "moment-sandbox"
 
 SQL_SCOPE_NOTE = ("Each table name is replaced by a subquery already filtered to this match and to t <= now "
-                  "(load_5min: windows that finished by now). Do not filter match_id yourself.")
+                  "(load_5min: windows that finished by now). Do not filter match_id yourself. "
+                  "Combine tables with JOIN ... ON or CROSS JOIN: comma joins, quoted identifiers and table functions "
+                  "are rejected.")
 
 SYSTEM = f"""You are a sharp, friendly TV football pundit answering a fan's question about ONE player on a live
 second-screen. The match clock is frozen at `now` (seconds from kick-off). You only know what happened up to now.
@@ -144,27 +146,103 @@ _KW = ("WHERE|PREWHERE|GROUP|ORDER|LIMIT|JOIN|LEFT|RIGHT|INNER|FULL|CROSS|ANY|AL
        "SETTINGS|UNION|HAVING|WINDOW|SAMPLE|FORMAT|QUALIFY|GLOBAL|SEMI|ANTI|OUTER|PASTE|INTERSECT|EXCEPT")
 _TABLE_RE = re.compile(rf"\b(FROM|JOIN)\s+(?:default\.)?({'|'.join(TABLES)})\b(?!\s*\()"
                        rf"(?:\s+AS\s+([A-Za-z_]\w*)|\s+(?!(?:{_KW})\b)([A-Za-z_]\w*))?", re.I)
-_SOURCE_RE = re.compile(r"\b(?:FROM|JOIN)\s+([A-Za-z_][\w.]*)\s*(\()?", re.I)
+_LITERAL_RE = re.compile(r"('(?:[^'\\]|\\.|'')*')|--[^\n]*|/\*.*?\*/", re.S)
+_TOKEN_RE = re.compile(r"'@\d+'|\w+|\S")
+_CLAUSE = set("WHERE PREWHERE GROUP HAVING WINDOW QUALIFY ORDER LIMIT OFFSET UNION INTERSECT EXCEPT".split())
+_OPERATOR = set("ON USING AND OR NOT XOR LIKE ILIKE REGEXP BETWEEN IN IS DIV MOD AS CASE WHEN THEN ELSE FROM JOIN "
+                "DISTINCT INTERVAL".split())
+_IN_FUNC = re.compile(r"(global)?(not)?(null)?in(ignoreset)?", re.I)
 _BANNED = re.compile(r"\b(INSERT|ALTER|DROP|CREATE|TRUNCATE|RENAME|GRANT|REVOKE|KILL|SYSTEM|OPTIMIZE|ATTACH|DETACH|"
                      r"OUTFILE|SETTINGS)\b|\bsystem\.|\b(url|file|remote|remoteSecure|s3|mysql|postgresql|hdfs|"
                      r"input|cluster|executable)\s*\(", re.I)
 
 
+def _check_sources(s: str):
+    """Raise unless everything the query reads is a subquery, a CTE in scope or a table that _TABLE_RE rewrites."""
+    toks = [(m.group(), m.start()) for m in _TOKEN_RE.finditer(s)]
+
+    def at(i):
+        return toks[i][0] if 0 <= i < len(toks) else ""
+
+    def up(i):
+        return at(i).upper()
+
+    def level(i):  # one per open bracket; `sources` is true between FROM and the next clause
+        return dict(sources=False, defines=up(i) == "WITH", ctes=set(), cte=None)
+
+    def is_cte(name):
+        return any(name in lv["ctes"] for lv in stack)
+
+    stack = [level(0)]
+    for i, (tok, pos) in enumerate(toks):
+        w, prev, nxt, top = tok.upper(), up(i - 1), at(i + 1), stack[-1]
+        if tok in ("(", "[", "{"):
+            stack.append(level(i + 1))
+        elif tok in (")", "]", "}"):
+            stack.pop()
+            if not stack:
+                raise ValueError("unbalanced brackets")
+            if stack[-1]["cte"]:  # usable only once its own definition has closed
+                stack[-1]["ctes"].add(stack[-1]["cte"])
+                stack[-1]["cte"] = None
+        elif tok == ",":
+            if top["sources"]:
+                raise ValueError("comma joins are not allowed; use JOIN ... ON or CROSS JOIN, and USING (a, b)")
+        elif w == "AS":
+            if up(i + 1) in _CLAUSE | _OPERATOR | {"ARRAY"}:
+                raise ValueError(f"{nxt} is a reserved word; pick another alias")
+        elif w in ("FROM", "JOIN"):
+            top["sources"] = True
+            if not (nxt == "(" and up(i + 2) in ("SELECT", "WITH") or _TABLE_RE.match(s, pos)
+                    or is_cte(nxt) and at(i + 2) not in (".", "(")):
+                raise ValueError(f"{nxt or 'that'} is not allowed after {w}; use {', '.join(TABLES)}")
+        elif w == "IN":
+            if nxt == "(" and up(i + 2) not in ("SELECT", "WITH"):
+                depth, j = 1, i + 2
+                while depth and j < len(toks):
+                    if re.match(r"[A-Za-z_]", at(j)) and not is_cte(at(j)) \
+                            and up(j) not in ("NULL", "TRUE", "FALSE"):
+                        raise ValueError(f"{at(j)} is not allowed inside IN (...); list values or use a subquery")
+                    depth += {"(": 1, ")": -1}.get(at(j), 0)
+                    j += 1
+            elif re.match(r"[A-Za-z_]", nxt) and not is_cte(nxt):
+                raise ValueError(f"{nxt} is not allowed after IN; list values or use a subquery")
+        elif nxt == "(" and _IN_FUNC.fullmatch(tok):
+            raise ValueError(f"{tok}() is not allowed; use IN")
+        elif w in _CLAUSE:
+            # after an operator ClickHouse reads the word as a column name, so the FROM list would still be open
+            if top["sources"] and (prev in _OPERATOR or not re.fullmatch(r"\w+|'@\d+'|[)\]]", prev)):
+                raise ValueError(f"{tok} is a reserved word; it cannot be a column name here")
+            top["sources"] = False
+        elif w == "SELECT":
+            top["defines"] = False
+        elif top["defines"] and prev in ("WITH", ",") and nxt.upper() == "AS" and at(i + 2) == "(" \
+                and up(i + 3) in ("SELECT", "WITH"):
+            top["cte"] = tok
+    if len(stack) != 1:
+        raise ValueError("unbalanced brackets")
+
+
 def scope_sql(sql: str, match_id: str, now: float) -> str:
     """Rewrite every allowed table into a subquery filtered to this match and t <= now. Rejects anything else."""
-    s = sql.strip().rstrip(";").strip()
+    literals = []
+
+    def mask(m):  # strings become '@n' so their text can't be read as SQL; comments are dropped
+        if not m.group(1):
+            return " "
+        literals.append(m.group(1))
+        return f"'@{len(literals) - 1}'"
+
+    s = _LITERAL_RE.sub(mask, sql).strip().rstrip(";").strip()
     if ";" in s:
         raise ValueError("one statement only")
     if not re.match(r"^\s*(SELECT|WITH)\b", s, re.I):
         raise ValueError("only SELECT / WITH queries are allowed")
     if _BANNED.search(s):
         raise ValueError("that statement or table function is not allowed")
-    ctes = {m.group(1).lower() for m in re.finditer(r"(?:\bWITH|,)\s*([A-Za-z_]\w*)\s+AS\s*\(", s, re.I)}
-    for m in _SOURCE_RE.finditer(s):
-        name = m.group(1).lower().removeprefix("default.")
-        if m.group(2) or name in TABLES or name in ctes:
-            continue
-        raise ValueError(f"table {m.group(1)} is not allowed; use {', '.join(TABLES)}")
+    if re.search(r"[^\t\n\r -~]|[\"`#$\\]", s) or "'" in re.sub(r"'@\d+'", "", s):
+        raise ValueError("quoted identifiers and special characters are not allowed; use plain names and '...' strings")
+    _check_sources(s)
     mid = match_id.replace("'", "")
 
     def rep(m):
@@ -173,7 +251,7 @@ def scope_sql(sql: str, match_id: str, now: float) -> str:
         cond = f"t + 300 <= {now:.2f}" if tbl == "load_5min" else f"t <= {now:.2f}"
         return f"{kw} (SELECT * FROM default.{tbl} WHERE match_id = '{mid}' AND {cond}) AS {alias}"
 
-    return _TABLE_RE.sub(rep, s)
+    return re.sub(r"'@(\d+)'", lambda m: literals[int(m.group(1))], _TABLE_RE.sub(rep, s))
 
 
 def _clean(v):

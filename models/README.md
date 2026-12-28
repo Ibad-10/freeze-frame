@@ -14,6 +14,8 @@ One Modal app, `moment-models` (`modal_models.py`), with three GPU-backed parts 
 
 API base URL: `https://ibad-10--moment-models-api.us-east.modal.run`
 
+Every route needs a Modal proxy token in the `Modal-Key` and `Modal-Secret` headers. `client.py` and the API read it from `MODAL_PROXY_TOKEN_ID` and `MODAL_PROXY_TOKEN_SECRET`.
+
 ## Deploy, call, test
 
 ```bash

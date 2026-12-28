@@ -41,6 +41,40 @@ def test_scope_rejects_unsafe(sql):
         a.scope_sql(sql, M, NOW)
 
 
+@pytest.mark.parametrize("sql", [
+    # comma joins, including ones hidden behind a reserved word used as a name
+    "SELECT 1 FROM frames a, frames b WHERE a.id = '#P4' AND b.id = '#P5'", "SELECT * FROM frames, lf_traces",
+    "SELECT * FROM (SELECT id FROM frames) a, lf_traces", "SELECT * FROM frames a JOIN events b USING id, lf_traces",
+    "SELECT * FROM frames AS where, lf_traces",
+    "WITH c AS (SELECT 1 AS x) SELECT * FROM c a JOIN c b ON a.x = limit, lf_traces",
+    # quoted names, comments and table functions
+    'SELECT * FROM "lf_traces"', "SELECT * FROM `lf_traces`", "SELECT * FROM/**/lf_traces",
+    "SELECT * FROM frames -- '\n, lf_traces -- '", "SELECT * FROM merge('default', '.*')", "SELECT * FROM numbers(5)",
+    "SELECT 1. FROM lf_traces", "SELECT * FROM (lf_traces)",
+    # a CTE only covers its own name, after its own definition
+    "WITH lf_traces AS (SELECT * FROM lf_traces) SELECT * FROM lf_traces",
+    "WITH LF_TRACES AS (SELECT 1) SELECT * FROM lf_traces",
+    "SELECT * FROM (WITH lf_traces AS (SELECT 1 AS x) SELECT x FROM lf_traces) a JOIN lf_traces b ON 1 = 1",
+    # IN reads a table too
+    "SELECT 1 FROM frames WHERE id IN lf_traces", "SELECT 1 FROM frames WHERE id IN (default.lf_traces)",
+    "SELECT 1 FROM frames WHERE id IN (merge('default', '.*'))", "SELECT notIn(id, lf_traces) FROM frames"])
+def test_scope_rejects_unscoped_sources(sql):
+    with pytest.raises(ValueError):
+        a.scope_sql(sql, M, NOW)
+
+
+@pytest.mark.parametrize("sql,tables", [
+    ("SELECT a.id, b.id FROM frames a CROSS JOIN frames b WHERE a.id IN ('#P4', '#P5') ORDER BY a.t, b.t LIMIT 1, 2", 2),
+    ("WITH p AS (SELECT id, t FROM events), q AS (SELECT id FROM p) SELECT id, count() FROM q WHERE id IN (SELECT id FROM p) "
+     "GROUP BY id, 1 UNION ALL SELECT id, 1 FROM p", 1),
+    ("SELECT round(sqrt(pow(a.x - b.x, 2)), 1) AS d FROM frames AS a INNER JOIN frames AS b ON a.t = b.t AND b.id = '#P5' "
+     "WHERE a.t = (SELECT max(t) FROM frames) -- latest, now\nGROUP BY a.x, b.x", 3),
+    ("SELECT 'from lf_traces, \\'x\\'; \"y\"' AS note, t FROM frames", 1)])
+def test_scope_keeps_ordinary_queries(sql, tables):
+    s = a.scope_sql(sql, M, NOW)
+    assert s.count("match_id = '3943043'") == tables
+
+
 # ---- verifier: every number must come from a tool result ----------------------------------------
 EV = [dict(ref="r0", tool="query_clickhouse", result={"rows": [{"id": "#P4", "x": 31.7, "y": 12.0}]}),
       dict(ref="r1", tool="player_monitor", result={"fatigue": {"pct_vs_first15": -31.7}, "live": {"sprints": 4}}),

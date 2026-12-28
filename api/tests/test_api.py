@@ -111,3 +111,102 @@ def test_moment_contract_keys(client):
             assert set(d["refs"]) <= ids
             w = client.get(f"/api/why/{d['why_id']}").json()
             assert set(json.loads((config.MOCK / "why.json").read_text())) - {"_synthetic"} <= set(w)
+
+
+# ---- security regressions ------------------------------------------------------------------------
+def test_no_public_route_switches_the_match(client):
+    assert client.post("/api/admin/reload?source=metrica").status_code == 404
+
+
+def test_ask_and_speak_are_rate_limited_per_client(client, monkeypatch):
+    import ask_player
+    from agent import sandbox
+
+    monkeypatch.setattr(sandbox, "ask", lambda q, t=None: {"answer": q})
+    monkeypatch.setattr(ask_player, "_with_voice", lambda o: o)
+    for path, body in (("/api/ask", {"question": "x"}), ("/api/ask/speak", {"text": "x"})):
+        codes = [client.post(path, json=body).status_code for _ in range(40)]
+        assert codes[0] == 200 and codes[-1] == 429
+
+
+def test_sandbox_is_used_once_and_output_is_scrubbed(monkeypatch):
+    from types import SimpleNamespace
+
+    from agent import sandbox
+
+    monkeypatch.setenv("CLICKHOUSE_READONLY_PASSWORD", 'pw"secret')
+    made = []
+
+    class Box:
+        def __init__(self):
+            self.object_id, self.dead = f"sb{len(made)}", False
+            made.append(self)
+
+        def exec(self, *a, **k):
+            out = "__RESULT__" + json.dumps({"answer": 'it is pw"secret', "rows": []})
+            return SimpleNamespace(stdout=SimpleNamespace(read=lambda: out), wait=lambda: None, returncode=0,
+                                   stderr=SimpleNamespace(read=lambda: 'boom pw"secret'))
+
+        def terminate(self):
+            self.dead = True
+
+    monkeypatch.setattr(sandbox, "_new_sandbox", Box)
+    monkeypatch.setattr(sandbox, "warm", lambda: None)
+    monkeypatch.setitem(sandbox._warm, "sb", None)
+    a, b = sandbox.run_code("answer = 1", 0), sandbox.run_code("answer = 1", 0)
+    assert a["sandbox_id"] != b["sandbox_id"] and all(m.dead for m in made)
+    assert "secret" not in json.dumps(a) and a["result"]["answer"] == "it is [redacted]"
+
+
+def test_voice_stops_at_the_daily_character_budget(monkeypatch, tmp_path):
+    import base64
+
+    import httpx
+
+    import commentary
+    import tts
+
+    calls = []
+
+    def post(url, json=None, **k):
+        calls.append(json["text"])
+        return httpx.Response(200, json={"audio_base64": base64.b64encode(b"mp3").decode()},
+                              request=httpx.Request("POST", url))
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "test")
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(tts, "DIR", tmp_path)
+    monkeypatch.setattr(tts, "MIN_GAP_S", 0)
+    monkeypatch.setattr(tts, "DAILY_CHARS", 10)
+    monkeypatch.setattr(tts, "_spent", {"day": None, "chars": 0})
+    assert tts.speak("12345678")
+    assert tts.speak("abcdefgh") is None and commentary.speak("abcdefgh") is None
+    assert tts.speak("12345678"), "a cached line is free"
+    assert commentary.speak("12") and calls == ["12345678", "12"]
+
+
+def test_commentary_window_is_capped(client, monkeypatch):
+    import commentary
+
+    monkeypatch.setattr(commentary, "build", lambda m: [dict(t=float(t), say="x") for t in range(0, 600, 10)])
+    monkeypatch.setattr(commentary, "speak", lambda text: None)
+    lines = client.get("/api/commentary?from_t=100&to_t=100000").json()
+    assert [l["t"] for l in lines] == [100, 110, 120, 130, 140, 150]
+
+
+def test_models_calls_carry_the_modal_proxy_token(monkeypatch):
+    import httpx
+
+    import models_client
+
+    sent = {}
+
+    def post(url, headers=None, **k):
+        sent.update(headers or {})
+        return httpx.Response(200, json={}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setenv("MODAL_PROXY_TOKEN_ID", "wk-test")
+    monkeypatch.setenv("MODAL_PROXY_TOKEN_SECRET", "ws-test")
+    models_client._post("/warm", {})
+    assert sent == {"Modal-Key": "wk-test", "Modal-Secret": "ws-test"}
