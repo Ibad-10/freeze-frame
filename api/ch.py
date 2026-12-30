@@ -38,6 +38,7 @@ def _connect(user_var="CLICKHOUSE_USER", pw_var="CLICKHOUSE_PASSWORD"):
         secure=True,
         connect_timeout=10,
         send_receive_timeout=60,
+        autogenerate_session_id=False,  # one client serves every request thread; a shared session allows one query at a time
     )
 
 

@@ -136,16 +136,18 @@ def forecast(series: pd.DataFrame, base, n_sims: int = 2000, horizon: int = 3, s
     return out
 
 
-def _remote_forecast(series, base, pid):
+def _remote_forecast(series, pid):
     import models_client
 
-    if not models_client.base_url():
+    if not models_client.base_url() or len(series) < 3:  # same minimum as the local forecast
         return None
     try:
-        return models_client._post("/forecast", dict(id=pid, series=series.to_dict(orient="records"),
-                                                     baseline=base, n_sims=2000, horizon=3), timeout=10)
+        own = [dict(minute_start=int(m), hsr_m=float(h)) for m, h in zip(series["minute_start"], series["hsr_m"])]
+        r = models_client._post("/forecast", dict(players=[dict(id=pid, series=own)], horizon_min=15, n_sims=2000), timeout=10)
+        p = r["players"][0]
+        return {**p, **{k: r[k] for k in ("horizon_min", "metric", "gpu", "method")}} if p.get("p50") else None
     except Exception as e:  # noqa: BLE001
-        log.debug("remote forecast unavailable: %s", e)
+        log.warning("GPU forecast unavailable, using the local one: %s", e)
         return None
 
 
@@ -179,7 +181,7 @@ def monitor(pid: str, t: float = None) -> dict:
             with _lock:
                 fc = _fc_cache.get(key)
             if fc is None:
-                fc = _remote_forecast(series, base, pid) or forecast(series, base)
+                fc = _remote_forecast(series, pid) or forecast(series, base)
                 with _lock:
                     _fc_cache[key] = fc
             sp.update(output={k: fc.get(k) for k in ("p50", "below_80pct_at_min", "n_sims", "method")},

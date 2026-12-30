@@ -33,13 +33,17 @@ def insight(st, t: float):
                                                  f"{p['speed']:.1f} m/s.", refs=[p["id"]], source="computed")
 
 
+def _line(st, t: float):
+    return service.live_insight(t) or insight(st, t)
+
+
 async def stream(t_from: float = None, speed: float = 1.0, moments_on: bool = True):
     st = data.store()
     speed = speed if speed in (1, 4, 16) else max(0.25, min(float(speed), 32.0))
     t = st.t0 if t_from is None else max(st.t0, min(float(t_from), st.t1))
     ms = moments.compute(st) if moments_on else []
     fired = {m["moment_id"] for m in ms if m["t"] < t}
-    last_insight = t
+    last_insight, line = t, None
     t_wall = time.perf_counter()
     tick = 0
     yield {"event": "hello", "data": json.dumps(dict(source=st.source, match_id=st.match_id, t=t, speed=speed,
@@ -54,9 +58,12 @@ async def stream(t_from: float = None, speed: float = 1.0, moments_on: bool = Tr
                 full = await asyncio.get_running_loop().run_in_executor(None, service.moment_fast, m["moment_id"])
                 if full:
                     yield {"event": "moment", "data": json.dumps(full, default=str)}
-        if t - last_insight >= INSIGHT_EVERY_S:
+        # the pundit call can take seconds: it runs in a thread and its line goes out when ready, so frames never wait
+        if line is None and t - last_insight >= INSIGHT_EVERY_S:
             last_insight = t
-            ins = service.live_insight(t) or insight(st, t)
+            line = asyncio.get_running_loop().run_in_executor(None, _line, st, t)
+        if line is not None and line.done():
+            ins, line = line.result(), None
             if ins:
                 yield {"event": "insight", "data": json.dumps(ins)}
         tick += 1

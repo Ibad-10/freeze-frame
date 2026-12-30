@@ -13,7 +13,8 @@ from pathlib import Path
 import clickhouse_connect
 import httpx
 
-for line in (Path(__file__).resolve().parents[1] / ".env").read_text(encoding="utf8").splitlines():
+ENV = Path(__file__).resolve().parents[1] / ".env"  # absent in the hosted API, where Modal Secrets set these
+for line in ENV.read_text(encoding="utf8").splitlines() if ENV.exists() else ():
     if "=" in line and not line.startswith("#"):
         k, v = line.split("=", 1)
         os.environ.setdefault(k.strip(), v.strip())
