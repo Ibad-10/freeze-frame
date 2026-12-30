@@ -19,7 +19,7 @@ for line in ENV.read_text(encoding="utf8").splitlines() if ENV.exists() else ():
         k, v = line.split("=", 1)
         os.environ.setdefault(k.strip(), v.strip())
 
-BASE = os.environ["LANGFUSE_BASE_URL"].rstrip("/")
+BASE = (os.environ.get("LANGFUSE_BASE_URL") or "https://cloud.langfuse.com").rstrip("/")
 AUTH = (os.environ["LANGFUSE_PUBLIC_KEY"], os.environ["LANGFUSE_SECRET_KEY"])
 
 
@@ -85,7 +85,7 @@ def main():
                    ts(s["timestamp"]), s.get("comment") or ""] for s in scores]
 
     ch = clickhouse_connect.get_client(host=os.environ["CLICKHOUSE_HOST"], port=int(os.environ.get("CLICKHOUSE_PORT", 8443)),
-                                       username=os.environ["CLICKHOUSE_USER"], password=os.environ["CLICKHOUSE_PASSWORD"],
+                                       username=os.environ.get("CLICKHOUSE_USER") or "default", password=os.environ["CLICKHOUSE_PASSWORD"],
                                        database=os.environ.get("CLICKHOUSE_DATABASE", "default"), secure=True)
     # ReplacingMergeTree dedupes re-runs on id.
     if obs_rows:

@@ -264,7 +264,35 @@ def test_gpu_forecast_speaks_the_route_s_format(monkeypatch):
     out = player._remote_forecast(s, "#7")
     assert sent["players"][0]["series"][1] == {"minute_start": 5, "hsr_m": 38.5}
     assert set(player.forecast(s, 36.0)) <= set(out) and out["p50"] == [2.0] and out["gpu"]["containers"] == 1
+    assert "second-half drop" not in out["method"]  # one player on their own cannot give a team-wide drop
     assert player._remote_forecast(s.head(2), "#7") is None
+
+
+def test_a_cold_gpu_does_not_hold_up_the_player_card(st, monkeypatch):
+    import time
+
+    import player
+
+    done = []
+
+    def slow(series, pid):
+        time.sleep(1.5)
+        done.append(pid)
+        return dict(player.forecast(series, None), method="from the gpu")
+
+    monkeypatch.setattr(player, "_remote_forecast", slow)
+    player._fc_cache.clear()
+    pid = st.rows_at(st.t1).iloc[0]["id"]
+    player.monitor(pid, st.t1)  # first call also loads the feed
+    player._fc_cache.clear()
+    t0 = time.perf_counter()
+    assert player.monitor(pid, st.t1)["forecast"]["method"] != "from the gpu"
+    assert time.perf_counter() - t0 < 1.2
+    for _ in range(100):
+        if len(done) == 2 and player.monitor(pid, st.t1)["forecast"]["method"] == "from the gpu":
+            return
+        time.sleep(0.1)
+    raise AssertionError("the GPU forecast never replaced the local one")
 
 
 def test_langfuse_sync_starts_without_an_env_file(monkeypatch, tmp_path):
@@ -273,9 +301,10 @@ def test_langfuse_sync_starts_without_an_env_file(monkeypatch, tmp_path):
     (tmp_path / "scripts").mkdir()
     f = tmp_path / "scripts" / "sync.py"
     f.write_text((config.ROOT / "scripts" / "langfuse_to_clickhouse.py").read_text(encoding="utf8"), encoding="utf8")
-    for k in ("LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"):
+    for k in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"):
         monkeypatch.setenv(k, "from-modal")
-    assert runpy.run_path(str(f))["BASE"] == "from-modal"
+    monkeypatch.delenv("LANGFUSE_BASE_URL", raising=False)
+    assert runpy.run_path(str(f))["BASE"] == "https://cloud.langfuse.com"
 
 
 def test_requirements_match_the_hosted_image():
