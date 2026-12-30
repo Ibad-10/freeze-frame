@@ -210,3 +210,107 @@ def test_models_calls_carry_the_modal_proxy_token(monkeypatch):
     monkeypatch.setenv("MODAL_PROXY_TOKEN_SECRET", "ws-test")
     models_client._post("/warm", {})
     assert sent == {"Modal-Key": "wk-test", "Modal-Secret": "ws-test"}
+
+
+def test_a_slow_pundit_does_not_hold_up_the_replay(st, monkeypatch):
+    import asyncio
+    import time
+
+    import replay
+
+    monkeypatch.setattr(replay, "INSIGHT_EVERY_S", 0.05)
+    monkeypatch.setattr(replay.service, "live_insight", lambda t: time.sleep(1) or {"t": t, "text": "slow line"})
+
+    async def run():
+        seen, t0, worst = [], time.perf_counter(), 0.0
+        async for e in replay.stream(st.t0, 1.0, moments_on=False):
+            now = time.perf_counter()
+            worst, last = max(worst, now - (seen[-1][1] if seen else now)), e["event"]
+            seen.append((last, now))
+            if last == "insight" or now - t0 > 4:
+                return [k for k, _ in seen], worst
+
+    events, worst = asyncio.run(run())
+    assert events[-1] == "insight" and events.count("frame") >= 6
+    assert worst < 0.6  # a one-second pundit call must not show up as a one-second gap
+
+
+def test_clickhouse_client_allows_overlapping_queries(monkeypatch):
+    import clickhouse_connect
+
+    got = {}
+    monkeypatch.setattr(clickhouse_connect, "get_client", lambda **k: got.update(k))
+    ch._connect()
+    assert got["autogenerate_session_id"] is False
+
+
+def test_gpu_forecast_speaks_the_route_s_format(monkeypatch):
+    import models_client
+    import player
+
+    sent = {}
+
+    def post(path, body, timeout=None):  # the shape models/modal_models.py run_forecast returns
+        sent.update(body)
+        json.dumps(body, allow_nan=False)
+        if not body.get("players"):
+            raise RuntimeError("400 need players")
+        return dict(horizon_min=body["horizon_min"], metric="hsr_m per 5 min", n_sims=body["n_sims"], method="gpu",
+                    gpu={"containers": 1, "ms": 5}, players=[dict(id=body["players"][0]["id"], n_sims=2000, p10=[1.0],
+                                                                 p50=[2.0], p90=[3.0], below_80pct_at_min=50)])
+
+    monkeypatch.setattr(models_client, "_post", post)
+    s = pd.DataFrame(dict(minute_start=[0, 5, 10], hsr_m=[40.0, 38.5, 30.0], sprints=[1, 2, 0], load_index=[None] * 3))
+    out = player._remote_forecast(s, "#7")
+    assert sent["players"][0]["series"][1] == {"minute_start": 5, "hsr_m": 38.5}
+    assert set(player.forecast(s, 36.0)) <= set(out) and out["p50"] == [2.0] and out["gpu"]["containers"] == 1
+    assert "second-half drop" not in out["method"]  # one player on their own cannot give a team-wide drop
+    assert player._remote_forecast(s.head(2), "#7") is None
+
+
+def test_a_cold_gpu_does_not_hold_up_the_player_card(st, monkeypatch):
+    import time
+
+    import player
+
+    done = []
+
+    def slow(series, pid):
+        time.sleep(1.5)
+        done.append(pid)
+        return dict(player.forecast(series, None), method="from the gpu")
+
+    monkeypatch.setattr(player, "_remote_forecast", slow)
+    player._fc_cache.clear()
+    pid = st.rows_at(st.t1).iloc[0]["id"]
+    player.monitor(pid, st.t1)  # first call also loads the feed
+    player._fc_cache.clear()
+    t0 = time.perf_counter()
+    assert player.monitor(pid, st.t1)["forecast"]["method"] != "from the gpu"
+    assert time.perf_counter() - t0 < 1.2
+    for _ in range(100):
+        if len(done) == 2 and player.monitor(pid, st.t1)["forecast"]["method"] == "from the gpu":
+            return
+        time.sleep(0.1)
+    raise AssertionError("the GPU forecast never replaced the local one")
+
+
+def test_langfuse_sync_starts_without_an_env_file(monkeypatch, tmp_path):
+    import runpy
+
+    (tmp_path / "scripts").mkdir()
+    f = tmp_path / "scripts" / "sync.py"
+    f.write_text((config.ROOT / "scripts" / "langfuse_to_clickhouse.py").read_text(encoding="utf8"), encoding="utf8")
+    for k in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"):
+        monkeypatch.setenv(k, "from-modal")
+    monkeypatch.delenv("LANGFUSE_BASE_URL", raising=False)
+    assert runpy.run_path(str(f))["BASE"] == "https://cloud.langfuse.com"
+
+
+def test_requirements_match_the_hosted_image():
+    import re
+
+    src = (config.ROOT / "deploy" / "modal_api.py").read_text(encoding="utf8")
+    pins = re.findall(r'"([^"]+==[^"]+)"', src[src.index("PIP = ["):src.index("]", src.index("PIP = ["))])
+    have = (config.ROOT / "api" / "requirements.txt").read_text(encoding="utf8").splitlines()
+    assert pins and set(pins) <= set(have)
